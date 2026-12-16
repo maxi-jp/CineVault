@@ -35,6 +35,7 @@ interface Props {
   selectedStorageId: number | null;
   onSelectStorage: (id: number | null) => void;
   allowCatalogDelete?: boolean;
+  showDbIds?: boolean;
 }
 
 type DbTab = 'movies' | 'series' | 'storage';
@@ -48,6 +49,7 @@ export const DatabaseView: React.FC<Props> = ({
   selectedStorageId,
   onSelectStorage,
   allowCatalogDelete = false,
+  showDbIds = false,
 }) => {
   const [tab, setTab] = useState<DbTab>(selectedStorageId ? 'storage' : 'movies');
   const [search, setSearch] = useState('');
@@ -264,6 +266,9 @@ export const DatabaseView: React.FC<Props> = ({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{m.title}</h3>
+                  {showDbIds && (
+                    <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{m.id}</span>
+                  )}
                   {m.needsEnrichment && (
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] border border-amber-500/30 shrink-0">
                       <AlertCircle className="w-3 h-3" />
@@ -288,7 +293,7 @@ export const DatabaseView: React.FC<Props> = ({
               </div>
               <button
                 onClick={() => setEditingMovie(m)}
-                className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
+                className="self-start p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
@@ -324,6 +329,9 @@ export const DatabaseView: React.FC<Props> = ({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{s.title}</h3>
+                  {showDbIds && (
+                    <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{s.id}</span>
+                  )}
                   {s.needsEnrichment && (
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] border border-amber-500/30 shrink-0">
                       <AlertCircle className="w-3 h-3" />
@@ -348,7 +356,7 @@ export const DatabaseView: React.FC<Props> = ({
               </div>
               <button
                 onClick={() => setEditingSeries(s)}
-                className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
+                className="self-start p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
@@ -378,6 +386,9 @@ export const DatabaseView: React.FC<Props> = ({
                       <Archive className="w-5 h-5 text-sky-400 shrink-0" />
                     )}
                     <h3 className="font-semibold text-zinc-100 truncate">{s.name}</h3>
+                    {showDbIds && (
+                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{s.id}</span>
+                    )}
                   </div>
                   <button
                     onClick={(e) => {

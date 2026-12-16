@@ -30,10 +30,18 @@ export function App() {
   const [allowCatalogDelete, setAllowCatalogDelete] = useState(
     () => localStorage.getItem('cinevault_allow_catalog_delete') === 'true',
   );
+  const [showDbIds, setShowDbIds] = useState(
+    () => localStorage.getItem('cinevault_show_db_ids') === 'true',
+  );
 
   function handleToggleCatalogDelete(val: boolean) {
     setAllowCatalogDelete(val);
     localStorage.setItem('cinevault_allow_catalog_delete', String(val));
+  }
+
+  function handleToggleShowDbIds(val: boolean) {
+    setShowDbIds(val);
+    localStorage.setItem('cinevault_show_db_ids', String(val));
   }
 
   const movies = useLiveQuery(() => localDb.movies.toArray(), [], []);
@@ -150,12 +158,15 @@ export function App() {
             storageMedia={storageMedia}
             onSelectStorage={openStorageInspector}
             allowCatalogDelete={allowCatalogDelete}
+            showDbIds={showDbIds}
           />
         )}
         {activeTab === 'backlog' && (
-          <BacklogView movies={movies} series={series} watchlist={watchlist} />
+          <BacklogView movies={movies} series={series} watchlist={watchlist} showDbIds={showDbIds} />
         )}
-        {activeTab === 'wanted' && <WantedView wantedItems={wantedItems} movies={movies} />}
+        {activeTab === 'wanted' && (
+          <WantedView wantedItems={wantedItems} movies={movies} showDbIds={showDbIds} />
+        )}
         {activeTab === 'database' && (
           <DatabaseView
             movies={movies}
@@ -166,6 +177,7 @@ export function App() {
             selectedStorageId={selectedStorageId}
             onSelectStorage={setSelectedStorageId}
             allowCatalogDelete={allowCatalogDelete}
+            showDbIds={showDbIds}
           />
         )}
         {activeTab === 'options' && (
@@ -175,6 +187,8 @@ export function App() {
             pendingCount={pendingCount}
             allowCatalogDelete={allowCatalogDelete}
             onToggleCatalogDelete={handleToggleCatalogDelete}
+            showDbIds={showDbIds}
+            onToggleShowDbIds={handleToggleShowDbIds}
             onSyncNow={handleSync}
             stats={{
               movies: movies.length,

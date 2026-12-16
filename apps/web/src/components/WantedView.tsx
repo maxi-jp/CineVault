@@ -7,9 +7,10 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 interface Props {
   wantedItems: WantedItemRow[];
   movies: MovieRow[];
+  showDbIds?: boolean;
 }
 
-export const WantedView: React.FC<Props> = ({ wantedItems, movies }) => {
+export const WantedView: React.FC<Props> = ({ wantedItems, movies, showDbIds = false }) => {
   const [tab, setTab] = useState<'download' | 'buy' | 'fulfilled'>('download');
   const [search, setSearch] = useState('');
   const [newTitle, setNewTitle] = useState('');
@@ -163,8 +164,11 @@ export const WantedView: React.FC<Props> = ({ wantedItems, movies }) => {
             className="bg-[#131720] border border-[#232938] rounded-xl p-3 flex items-center justify-between gap-2"
           >
             <div className="min-w-0">
-              <div className={`font-medium text-sm truncate ${w.fulfilled ? 'line-through text-zinc-500' : 'text-zinc-100'}`}>
-                {w.title}
+              <div className={`font-medium text-sm truncate flex items-center gap-1.5 ${w.fulfilled ? 'line-through text-zinc-500' : 'text-zinc-100'}`}>
+                <span className="truncate">{w.title}</span>
+                {showDbIds && (
+                  <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{w.id}</span>
+                )}
               </div>
               {w.notes && <div className="text-xs text-zinc-400 truncate">{w.notes}</div>}
             </div>

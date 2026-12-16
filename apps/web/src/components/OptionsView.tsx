@@ -9,6 +9,8 @@ interface Props {
   pendingCount: number;
   allowCatalogDelete: boolean;
   onToggleCatalogDelete: (val: boolean) => void;
+  showDbIds: boolean;
+  onToggleShowDbIds: (val: boolean) => void;
   onSyncNow: () => Promise<void>;
   stats: {
     movies: number;
@@ -27,6 +29,8 @@ export const OptionsView: React.FC<Props> = ({
   pendingCount,
   allowCatalogDelete,
   onToggleCatalogDelete,
+  showDbIds,
+  onToggleShowDbIds,
   onSyncNow,
   stats,
 }) => {
@@ -172,8 +176,8 @@ export const OptionsView: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="bg-[#131720] border border-[#232938] rounded-xl p-4 space-y-2">
-        <h3 className="font-semibold text-zinc-100">Preferencias de edición</h3>
+      <div className="bg-[#131720] border border-[#232938] rounded-xl p-4 space-y-3">
+        <h3 className="font-semibold text-zinc-100">Preferencias de edición y visualización</h3>
         <label className="flex items-start gap-2.5 text-sm text-zinc-200 cursor-pointer select-none">
           <input
             type="checkbox"
@@ -185,6 +189,20 @@ export const OptionsView: React.FC<Props> = ({
             Habilitar borrado de elementos en la Base de datos
             <span className="block text-xs text-zinc-400">
               Muestra el botón de eliminar dentro del formulario de edición de películas, series y soportes (siempre con confirmación previa).
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2.5 text-sm text-zinc-200 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={showDbIds}
+            onChange={(e) => onToggleShowDbIds(e.target.checked)}
+            className="mt-0.5 rounded border-zinc-600 bg-[#0b0d12] text-amber-500"
+          />
+          <span>
+            Mostrar IDs de base de datos en las fichas
+            <span className="block text-xs text-zinc-400">
+              Muestra el identificador numérico (#id) de cada elemento en Colección, Backlog, Buscados y Base de datos.
             </span>
           </span>
         </label>

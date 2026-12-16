@@ -40,6 +40,7 @@ interface Props {
   storageMedia: StorageMediaRow[];
   onSelectStorage: (storageId: number) => void;
   allowCatalogDelete?: boolean;
+  showDbIds?: boolean;
 }
 
 type SubTab = 'movies' | 'series';
@@ -62,6 +63,7 @@ export const CollectionView: React.FC<Props> = ({
   storageMedia,
   onSelectStorage,
   allowCatalogDelete = false,
+  showDbIds = false,
 }) => {
   const [subTab, setSubTab] = useState<SubTab>('movies');
   const [search, setSearch] = useState('');
@@ -463,7 +465,12 @@ export const CollectionView: React.FC<Props> = ({
               <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-zinc-100 truncate">{movie?.title}</h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-semibold text-zinc-100 truncate">{movie?.title}</h3>
+                    {showDbIds && (
+                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{entry.id}</span>
+                    )}
+                  </div>
                   <p className="text-xs text-zinc-400 truncate">
                     {[movie?.director, movie?.year, movie?.durationMin ? `${movie.durationMin} min` : null]
                       .filter(Boolean)
@@ -486,19 +493,6 @@ export const CollectionView: React.FC<Props> = ({
                     title="Editar copia"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() =>
-                      setConfirmDelete({
-                        entity: 'movie_entries',
-                        id: entry.id,
-                        label: `${movie?.title ?? 'esta copia'} (${entry.format})`,
-                      })
-                    }
-                    className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md hover:bg-zinc-800/60"
-                    title="Eliminar copia"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -574,10 +568,15 @@ export const CollectionView: React.FC<Props> = ({
               <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-zinc-100 truncate">
-                    {serie?.title}{' '}
-                    <span className="text-amber-400 font-medium text-sm">· T{entry.seasonLabel}</span>
-                  </h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-semibold text-zinc-100 truncate">
+                      {serie?.title}{' '}
+                      <span className="text-amber-400 font-medium text-sm">· T{entry.seasonLabel}</span>
+                    </h3>
+                    {showDbIds && (
+                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{entry.id}</span>
+                    )}
+                  </div>
                   <p className="text-xs text-zinc-400 truncate">
                     {[
                       entry.episodeCount ? `${entry.episodeCount} ep.` : null,
@@ -601,20 +600,9 @@ export const CollectionView: React.FC<Props> = ({
                   <button
                     onClick={() => setEditingSeriesEntry(entry)}
                     className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60"
+                    title="Editar temporada"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() =>
-                      setConfirmDelete({
-                        entity: 'series_entries',
-                        id: entry.id,
-                        label: `${serie?.title ?? 'esta serie'} · T${entry.seasonLabel}`,
-                      })
-                    }
-                    className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md hover:bg-zinc-800/60"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -841,21 +829,42 @@ export const CollectionView: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingMovieEntry(null)}
-                className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
-              >
-                <Check className="w-4 h-4" />
-                Guardar
-              </button>
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <div>
+                {editingMovieEntry.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const movie = movieMap.get(editingMovieEntry.movieId ?? 0);
+                      setConfirmDelete({
+                        entity: 'movie_entries',
+                        id: editingMovieEntry.id!,
+                        label: `${movie?.title ?? 'esta copia'} (${editingMovieEntry.format ?? ''})`,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-sm hover:bg-rose-500/25"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Eliminar
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingMovieEntry(null)}
+                  className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
+                >
+                  <Check className="w-4 h-4" />
+                  Guardar
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -1003,21 +1012,42 @@ export const CollectionView: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingSeriesEntry(null)}
-                className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
-              >
-                <Check className="w-4 h-4" />
-                Guardar
-              </button>
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <div>
+                {editingSeriesEntry.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const serie = seriesMap.get(editingSeriesEntry.seriesId ?? 0);
+                      setConfirmDelete({
+                        entity: 'series_entries',
+                        id: editingSeriesEntry.id!,
+                        label: `${serie?.title ?? 'esta serie'} · T${editingSeriesEntry.seasonLabel ?? ''}`,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-sm hover:bg-rose-500/25"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Eliminar
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingSeriesEntry(null)}
+                  className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
+                >
+                  <Check className="w-4 h-4" />
+                  Guardar
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -1030,6 +1060,8 @@ export const CollectionView: React.FC<Props> = ({
           onConfirm={async () => {
             await mutateOfflineFirst(confirmDelete.entity, 'delete', { recordId: confirmDelete.id });
             setConfirmDelete(null);
+            setEditingMovieEntry(null);
+            setEditingSeriesEntry(null);
           }}
         />
       )}

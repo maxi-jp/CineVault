@@ -26,9 +26,10 @@ interface Props {
   movies: MovieRow[];
   series: SeriesRow[];
   watchlist: WatchlistEntryRow[];
+  showDbIds?: boolean;
 }
 
-export const BacklogView: React.FC<Props> = ({ movies, series, watchlist }) => {
+export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDbIds = false }) => {
   const [statusTab, setStatusTab] = useState<'to_watch' | 'watching' | 'watched' | 'all'>('to_watch');
   const [typeFilter, setTypeFilter] = useState<'all' | 'movie' | 'series'>('all');
   const [search, setSearch] = useState('');
@@ -241,6 +242,9 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist }) => {
                       <Tv className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                     )}
                     <h3 className="font-semibold text-zinc-100 truncate">{title}</h3>
+                    {showDbIds && (
+                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{w.id}</span>
+                    )}
                   </div>
                   {subtitle && <p className="text-xs text-zinc-400 truncate mt-0.5">{subtitle}</p>}
                 </div>

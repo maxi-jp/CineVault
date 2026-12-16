@@ -18,6 +18,7 @@ Designed to run both on a home PC/server and installed on mobile via **Tailscale
   - Separate lists for **To Download**, **To Buy**, and **Fulfilled**, with one-click conversion into the collection.
 - **Database & Storage Media Inspector**:
   - Full **Movies** and **Series** catalog (compatible with FilmAffinity exports) with a *needs enrichment* flag.
+  - Optional metadata auto-fill (`IMDb` + `Wikidata/Wikipedia`) in the movie edit modal (enabled from **Options**), with **Fill empty fields only** vs **Overwrite all** conflict resolution.
   - Dedicated **Storage & Drives** view: clicking any hard drive or shelf lists all movies and series seasons stored on it.
 - **Cover Art & Local WebP Cache (`sharp`)**:
   - Batch initial poster scanner (`npm run db:fetch-covers`) using IMDb / TVmaze to download posters and convert them to **WebP** on disk (`apps/api/data/covers/`), served locally (with `CacheFirst` Workbox caching in the PWA).

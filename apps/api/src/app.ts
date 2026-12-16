@@ -9,6 +9,7 @@ import { initDatabase, getDataVersion } from './db/client.js';
 import { syncRoutes } from './routes/sync.js';
 import { crudRoutes } from './routes/crud.js';
 import { coverRoutes } from './routes/covers.js';
+import { metadataRoutes } from './routes/metadata.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +29,7 @@ export async function buildApp(opts?: { inMemoryDb?: boolean }): Promise<Fastify
   await app.register(syncRoutes);
   await app.register(crudRoutes);
   await app.register(coverRoutes);
+  await app.register(metadataRoutes);
 
   // Serve built web app if present (for single-server Tailscale / LAN deployment)
   const webDist = path.resolve(__dirname, '../../web/dist');

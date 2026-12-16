@@ -11,6 +11,8 @@ interface Props {
   onToggleCatalogDelete: (val: boolean) => void;
   showDbIds: boolean;
   onToggleShowDbIds: (val: boolean) => void;
+  enableMetadataLookup: boolean;
+  onToggleMetadataLookup: (val: boolean) => void;
   onSyncNow: () => Promise<void>;
   stats: {
     movies: number;
@@ -31,6 +33,8 @@ export const OptionsView: React.FC<Props> = ({
   onToggleCatalogDelete,
   showDbIds,
   onToggleShowDbIds,
+  enableMetadataLookup,
+  onToggleMetadataLookup,
   onSyncNow,
   stats,
 }) => {
@@ -203,6 +207,20 @@ export const OptionsView: React.FC<Props> = ({
             Mostrar IDs de base de datos en las fichas
             <span className="block text-xs text-zinc-400">
               Muestra el identificador numérico (#id) de cada elemento en Colección, Backlog, Buscados y Base de datos.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2.5 text-sm text-zinc-200 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={enableMetadataLookup}
+            onChange={(e) => onToggleMetadataLookup(e.target.checked)}
+            className="mt-0.5 rounded border-zinc-600 bg-[#0b0d12] text-amber-500"
+          />
+          <span>
+            Habilitar búsqueda automática de metadatos (IMDb / Wikidata)
+            <span className="block text-xs text-zinc-400">
+              Muestra un botón en el formulario de edición de películas para autocompletar datos y portada desde IMDb y Wikidata.
             </span>
           </span>
         </label>

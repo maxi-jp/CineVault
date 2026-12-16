@@ -43,6 +43,7 @@ interface Props {
   onSelectStorage: (storageId: number) => void;
   allowCatalogDelete?: boolean;
   showDbIds?: boolean;
+  enableMetadataLookup?: boolean;
   onZoomCover?: (url: string, title: string) => void;
   subTabParam?: string;
   onChangeSubTab?: (sub: string) => void;
@@ -69,6 +70,7 @@ export const CollectionView: React.FC<Props> = ({
   onSelectStorage,
   allowCatalogDelete = false,
   showDbIds = false,
+  enableMetadataLookup = false,
   onZoomCover,
   subTabParam,
   onChangeSubTab,
@@ -1101,6 +1103,7 @@ export const CollectionView: React.FC<Props> = ({
         <MovieEditModal
           movie={editingCatalogMovie}
           allowDelete={allowCatalogDelete}
+          enableMetadataLookup={enableMetadataLookup}
           onChange={setEditingCatalogMovie}
           onClose={() => setEditingCatalogMovie(null)}
         />

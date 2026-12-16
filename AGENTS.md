@@ -52,6 +52,7 @@ Technical context and conventions for **CineVault** (`movies_db`).
   - `GET /api/storage/:id/items` (returns `movieEntries` and `seriesEntries` for a specific storage medium).
   - `GET /api/covers/:kind/:id` (`movie` | `series` | `movie-entry` | `series-entry`): serves & caches WebP covers in `apps/api/data/covers/` via `sharp`.
   - `POST /api/covers/upload` & `GET /api/covers/uploaded/:filename`: gallery/file upload, WebP conversion, and disk serving.
+  - `GET /api/movies/lookup?q=...&year=...`: metadata & poster lookup via IMDb Suggestion API + Wikipedia ES/Wikidata.
 - **Client (`apps/web/src/services/syncService.ts` + `db/localDb.ts`)**:
   - Views read reactively from IndexedDB (`cinevault_offline_db`) via `useLiveQuery`.
   - Navigation uses hash routing (`apps/web/src/hooks/useHashRoute.ts`) for tabs, sub-tabs, and storage drive inspection; `useModalHistory.ts` pushes a LIFO history state for open modals/lightboxes so the browser/mobile Back button closes the topmost modal first.

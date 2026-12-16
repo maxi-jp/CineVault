@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
-import { Check, Trash2, X } from 'lucide-react';
+import { Check, Sparkles, Trash2, X } from 'lucide-react';
 import type { MovieRow, SeriesRow } from '../db/localDb';
-import { getCoverSrc, mutateOfflineFirst } from '../services/syncService';
+import {
+  getCoverSrc,
+  lookupMovieMetadata,
+  mutateOfflineFirst,
+  type MovieLookupMetadata,
+} from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
@@ -9,6 +14,7 @@ import { useModalHistory } from '../hooks/useModalHistory';
 interface MovieModalProps {
   movie: Partial<MovieRow>;
   allowDelete?: boolean;
+  enableMetadataLookup?: boolean;
   onChange: (next: Partial<MovieRow>) => void;
   onClose: () => void;
 }
@@ -16,12 +22,89 @@ interface MovieModalProps {
 export const MovieEditModal: React.FC<MovieModalProps> = ({
   movie,
   allowDelete = false,
+  enableMetadataLookup = false,
   onChange,
   onClose,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [lookupError, setLookupError] = useState('');
+  const [lookupSuccess, setLookupSuccess] = useState('');
+  const [pendingMeta, setPendingMeta] = useState<MovieLookupMetadata | null>(null);
   useLockBodyScroll(true);
   useModalHistory(true, onClose);
+
+  function applyMetadata(meta: MovieLookupMetadata, mode: 'overwrite' | 'empty_only') {
+    const hasGenres = Array.isArray(movie.genres)
+      ? movie.genres.length > 0
+      : typeof movie.genres === 'string' && String(movie.genres).trim().length > 0;
+
+    if (mode === 'overwrite') {
+      onChange({
+        ...movie,
+        title: meta.title || movie.title,
+        originalTitle: meta.originalTitle ?? movie.originalTitle,
+        director: meta.director ?? movie.director,
+        year: meta.year ?? movie.year,
+        durationMin: meta.durationMin ?? movie.durationMin,
+        country: meta.country ?? movie.country,
+        genres: meta.genres.length > 0 ? meta.genres : movie.genres,
+        coverUrl: meta.coverUrl ?? movie.coverUrl,
+      });
+    } else {
+      onChange({
+        ...movie,
+        title: movie.title?.trim() ? movie.title : (meta.title ?? movie.title),
+        originalTitle: movie.originalTitle?.trim() ? movie.originalTitle : (meta.originalTitle ?? null),
+        director: movie.director?.trim() ? movie.director : (meta.director ?? null),
+        year: movie.year ?? meta.year ?? null,
+        durationMin: movie.durationMin ?? meta.durationMin ?? null,
+        country: movie.country?.trim() ? movie.country : (meta.country ?? null),
+        genres: hasGenres ? movie.genres : meta.genres,
+        coverUrl: movie.coverUrl?.trim() ? movie.coverUrl : (meta.coverUrl ?? null),
+      });
+    }
+    setPendingMeta(null);
+    setLookupSuccess(`Metadatos aplicados (${meta.source})`);
+  }
+
+  async function handleLookup() {
+    const q = (movie.title ?? movie.originalTitle ?? '').trim();
+    if (!q) {
+      setLookupError('Escribe primero un título para buscar.');
+      return;
+    }
+    setLookupError('');
+    setLookupSuccess('');
+    setPendingMeta(null);
+    setLookingUp(true);
+    try {
+      const meta = await lookupMovieMetadata(q, movie.year);
+      const hasGenres = Array.isArray(movie.genres)
+        ? movie.genres.length > 0
+        : typeof movie.genres === 'string' && String(movie.genres).trim().length > 0;
+
+      const hasConflicts = Boolean(
+        (movie.originalTitle && meta.originalTitle && movie.originalTitle !== meta.originalTitle) ||
+          (movie.director && meta.director && movie.director !== meta.director) ||
+          (movie.year && meta.year && movie.year !== meta.year) ||
+          (movie.durationMin && meta.durationMin && movie.durationMin !== meta.durationMin) ||
+          (movie.country && meta.country && movie.country !== meta.country) ||
+          (hasGenres && meta.genres.length > 0) ||
+          (movie.coverUrl && meta.coverUrl && movie.coverUrl !== meta.coverUrl),
+      );
+
+      if (hasConflicts) {
+        setPendingMeta(meta);
+      } else {
+        applyMetadata(meta, 'empty_only');
+      }
+    } catch (err) {
+      setLookupError(err instanceof Error ? err.message : 'Error al buscar metadatos');
+    } finally {
+      setLookingUp(false);
+    }
+  }
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!movie.title?.trim()) return;
@@ -58,14 +141,74 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
         onSubmit={handleSubmit}
         className="bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-lg p-5 space-y-3 text-sm max-h-[90vh] overflow-y-auto"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h3 className="text-lg font-semibold text-amber-300">
             {movie.id ? 'Editar película (BBDD)' : 'Nueva película'}
           </h3>
-          <button type="button" onClick={onClose}>
-            <X className="w-5 h-5 text-zinc-400" />
-          </button>
+          <div className="flex items-center gap-2">
+            {enableMetadataLookup && (
+              <button
+                type="button"
+                onClick={handleLookup}
+                disabled={lookingUp}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/35 text-xs font-medium hover:bg-sky-500/25 disabled:opacity-50"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {lookingUp ? 'Buscando...' : 'Buscar metadatos'}
+              </button>
+            )}
+            <button type="button" onClick={onClose}>
+              <X className="w-5 h-5 text-zinc-400" />
+            </button>
+          </div>
         </div>
+
+        {lookupError && (
+          <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
+            {lookupError}
+          </p>
+        )}
+        {lookupSuccess && (
+          <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
+            {lookupSuccess}
+          </p>
+        )}
+        {pendingMeta && (
+          <div className="bg-[#0b0d12] border border-amber-500/40 rounded-xl p-3 space-y-2 text-xs">
+            <div className="font-semibold text-amber-300">
+              Datos encontrados ({pendingMeta.source}) — algunos campos ya tienen contenido:
+            </div>
+            <div className="text-zinc-300 space-y-0.5">
+              {pendingMeta.title && <div>Título: {pendingMeta.title}</div>}
+              {pendingMeta.originalTitle && <div>V.O.: {pendingMeta.originalTitle}</div>}
+              {pendingMeta.director && <div>Director: {pendingMeta.director}</div>}
+              {(pendingMeta.year || pendingMeta.durationMin || pendingMeta.country) && (
+                <div>
+                  {[pendingMeta.year, pendingMeta.durationMin ? `${pendingMeta.durationMin} min` : null, pendingMeta.country]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+              )}
+              {pendingMeta.genres.length > 0 && <div>Géneros: {pendingMeta.genres.join(', ')}</div>}
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => applyMetadata(pendingMeta, 'empty_only')}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-semibold hover:bg-amber-400"
+              >
+                Solo campos vacíos
+              </button>
+              <button
+                type="button"
+                onClick={() => applyMetadata(pendingMeta, 'overwrite')}
+                className="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 font-semibold hover:bg-sky-500/30"
+              >
+                Sobreescribir todos
+              </button>
+            </div>
+          </div>
+        )}
 
         <div>
           <label className="block text-xs text-zinc-400 mb-1">Título</label>

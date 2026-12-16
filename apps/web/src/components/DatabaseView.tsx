@@ -38,6 +38,7 @@ interface Props {
   onSelectStorage: (id: number | null) => void;
   allowCatalogDelete?: boolean;
   showDbIds?: boolean;
+  enableMetadataLookup?: boolean;
   onZoomCover?: (url: string, title: string) => void;
   subTabParam?: string;
   onChangeSubTab?: (sub: string) => void;
@@ -55,6 +56,7 @@ export const DatabaseView: React.FC<Props> = ({
   onSelectStorage,
   allowCatalogDelete = false,
   showDbIds = false,
+  enableMetadataLookup = false,
   onZoomCover,
   subTabParam,
   onChangeSubTab,
@@ -518,6 +520,7 @@ export const DatabaseView: React.FC<Props> = ({
         <MovieEditModal
           movie={editingMovie}
           allowDelete={allowCatalogDelete}
+          enableMetadataLookup={enableMetadataLookup}
           onChange={setEditingMovie}
           onClose={() => setEditingMovie(null)}
         />

@@ -59,6 +59,32 @@ export async function uploadCoverFile(file: File): Promise<string> {
   return data.url;
 }
 
+export interface MovieLookupMetadata {
+  title: string | null;
+  originalTitle: string | null;
+  director: string | null;
+  year: number | null;
+  durationMin: number | null;
+  country: string | null;
+  genres: string[];
+  coverUrl: string | null;
+  source: string;
+}
+
+export async function lookupMovieMetadata(
+  query: string,
+  year?: number | null,
+): Promise<MovieLookupMetadata> {
+  const params = new URLSearchParams({ q: query });
+  if (year) params.set('year', String(year));
+  const res = await fetch(apiUrl(`/api/movies/lookup?${params.toString()}`));
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? `No se pudieron obtener metadatos (${res.status})`);
+  }
+  return (await res.json()) as MovieLookupMetadata;
+}
+
 export async function checkApiHealth(): Promise<boolean> {
   try {
     const controller = new AbortController();

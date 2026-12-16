@@ -32,6 +32,9 @@ export function App() {
   const [showDbIds, setShowDbIds] = useState(
     () => localStorage.getItem('cinevault_show_db_ids') === 'true',
   );
+  const [enableMetadataLookup, setEnableMetadataLookup] = useState(
+    () => localStorage.getItem('cinevault_enable_metadata_lookup') === 'true',
+  );
   const [zoomedCover, setZoomedCover] = useState<{ url: string; title: string } | null>(null);
 
   function handleToggleCatalogDelete(val: boolean) {
@@ -42,6 +45,11 @@ export function App() {
   function handleToggleShowDbIds(val: boolean) {
     setShowDbIds(val);
     localStorage.setItem('cinevault_show_db_ids', String(val));
+  }
+
+  function handleToggleMetadataLookup(val: boolean) {
+    setEnableMetadataLookup(val);
+    localStorage.setItem('cinevault_enable_metadata_lookup', String(val));
   }
 
   const movies = useLiveQuery(() => localDb.movies.toArray(), [], []);
@@ -164,6 +172,7 @@ export function App() {
             onSelectStorage={openStorageInspector}
             allowCatalogDelete={allowCatalogDelete}
             showDbIds={showDbIds}
+            enableMetadataLookup={enableMetadataLookup}
             onZoomCover={(url, title) => setZoomedCover({ url, title })}
             subTabParam={subParam}
             onChangeSubTab={(sub) => setQueryParam('sub', sub)}
@@ -206,6 +215,7 @@ export function App() {
             }}
             allowCatalogDelete={allowCatalogDelete}
             showDbIds={showDbIds}
+            enableMetadataLookup={enableMetadataLookup}
             onZoomCover={(url, title) => setZoomedCover({ url, title })}
             subTabParam={subParam}
             onChangeSubTab={(sub) => navigate('database', { sub })}
@@ -220,6 +230,8 @@ export function App() {
             onToggleCatalogDelete={handleToggleCatalogDelete}
             showDbIds={showDbIds}
             onToggleShowDbIds={handleToggleShowDbIds}
+            enableMetadataLookup={enableMetadataLookup}
+            onToggleMetadataLookup={handleToggleMetadataLookup}
             onSyncNow={handleSync}
             stats={{
               movies: movies.length,

@@ -1,8 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { Download, ShoppingBag, CheckCircle2, Plus, Trash2, Search, ArrowRightCircle } from 'lucide-react';
+import {
+  Download,
+  ShoppingBag,
+  CheckCircle2,
+  Plus,
+  Trash2,
+  Search,
+  ArrowRightCircle,
+  X,
+  Edit3,
+  Check,
+} from 'lucide-react';
 import type { MovieRow, WantedItemRow } from '../db/localDb';
 import { mutateOfflineFirst } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useModalHistory } from '../hooks/useModalHistory';
 
 interface Props {
   wantedItems: WantedItemRow[];
@@ -26,13 +39,26 @@ export const WantedView: React.FC<Props> = ({
   const [newTitle, setNewTitle] = useState('');
   const [newNotes, setNewNotes] = useState('');
   const [newType, setNewType] = useState<'download' | 'buy'>('download');
+  const [editing, setEditing] = useState<Partial<WantedItemRow> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
-  const counts = useMemo(() => ({
-    download: wantedItems.filter((w) => !w.fulfilled && w.wantedType === 'download').length,
-    buy: wantedItems.filter((w) => !w.fulfilled && w.wantedType === 'buy').length,
-    fulfilled: wantedItems.filter((w) => w.fulfilled).length,
-  }), [wantedItems]);
+  useLockBodyScroll(Boolean(editing));
+  useModalHistory(Boolean(editing), () => setEditing(null));
+
+  const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
+  const sortedMovies = useMemo(
+    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    [movies],
+  );
+
+  const counts = useMemo(
+    () => ({
+      download: wantedItems.filter((w) => !w.fulfilled && w.wantedType === 'download').length,
+      buy: wantedItems.filter((w) => !w.fulfilled && w.wantedType === 'buy').length,
+      fulfilled: wantedItems.filter((w) => w.fulfilled).length,
+    }),
+    [wantedItems],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -43,11 +69,12 @@ export const WantedView: React.FC<Props> = ({
         if (w.fulfilled || w.wantedType !== tab) return false;
       }
       if (q) {
-        return `${w.title} ${w.notes ?? ''}`.toLowerCase().includes(q);
+        const linked = w.movieId ? movieMap.get(w.movieId) : undefined;
+        return `${w.title} ${w.notes ?? ''} ${linked?.title ?? ''}`.toLowerCase().includes(q);
       }
       return true;
     });
-  }, [wantedItems, tab, search]);
+  }, [wantedItems, tab, search, movieMap]);
 
   async function addWanted(e: React.FormEvent) {
     e.preventDefault();
@@ -66,6 +93,22 @@ export const WantedView: React.FC<Props> = ({
     });
     setNewTitle('');
     setNewNotes('');
+  }
+
+  async function saveWanted(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing?.id || !editing.title?.trim()) return;
+    await mutateOfflineFirst('wanted_items', 'update', {
+      recordId: editing.id,
+      payload: {
+        title: editing.title.trim(),
+        movieId: editing.movieId ? Number(editing.movieId) : null,
+        wantedType: editing.wantedType ?? 'download',
+        fulfilled: Boolean(editing.fulfilled),
+        notes: editing.notes?.trim() || null,
+      },
+    });
+    setEditing(null);
   }
 
   async function convertToCollection(w: WantedItemRow) {
@@ -163,62 +206,210 @@ export const WantedView: React.FC<Props> = ({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filtrar lista..."
-          className="w-full pl-9 pr-3 py-2 bg-[#131720] border border-[#232938] rounded-lg text-sm"
+          className="w-full pl-9 pr-9 py-2 bg-[#131720] border border-[#232938] rounded-lg text-sm focus:outline-none focus:border-amber-500/60"
         />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-100 rounded"
+            title="Limpiar búsqueda"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-        {filtered.map((w) => (
-          <div
-            key={w.id}
-            className="bg-[#131720] border border-[#232938] rounded-xl p-3 flex items-center justify-between gap-2"
-          >
-            <div className="min-w-0">
-              <div className={`font-medium text-sm truncate flex items-center gap-1.5 ${w.fulfilled ? 'line-through text-zinc-500' : 'text-zinc-100'}`}>
-                <span className="truncate">{w.title}</span>
-                {showDbIds && (
-                  <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{w.id}</span>
+        {filtered.map((w) => {
+          const linkedMovie = w.movieId ? movieMap.get(w.movieId) : undefined;
+          return (
+            <div
+              key={w.id}
+              className="bg-[#131720] border border-[#232938] rounded-xl p-3 flex items-center justify-between gap-2"
+            >
+              <div className="min-w-0">
+                <div
+                  className={`font-medium text-sm truncate flex items-center gap-1.5 ${
+                    w.fulfilled ? 'line-through text-zinc-500' : 'text-zinc-100'
+                  }`}
+                >
+                  <span className="truncate">{w.title}</span>
+                  {showDbIds && (
+                    <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{w.id}</span>
+                  )}
+                </div>
+                {(w.notes || linkedMovie) && (
+                  <div className="text-xs text-zinc-400 truncate">
+                    {[
+                      linkedMovie ? `BBDD: ${linkedMovie.title}${linkedMovie.year ? ` (${linkedMovie.year})` : ''}` : null,
+                      w.notes,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
                 )}
               </div>
-              {w.notes && <div className="text-xs text-zinc-400 truncate">{w.notes}</div>}
+
+              <div className="flex items-center gap-1 shrink-0">
+                {!w.fulfilled && w.movieId && (
+                  <button
+                    onClick={() => convertToCollection(w)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs hover:bg-emerald-500/25"
+                    title="Añadir a Colección y marcar conseguida"
+                  >
+                    <ArrowRightCircle className="w-3.5 h-3.5" />
+                    A colección
+                  </button>
+                )}
+                <button
+                  onClick={() =>
+                    mutateOfflineFirst('wanted_items', 'update', {
+                      recordId: w.id,
+                      payload: { fulfilled: !w.fulfilled },
+                    })
+                  }
+                  className={`p-1.5 rounded-md ${
+                    w.fulfilled ? 'text-emerald-400' : 'text-zinc-400 hover:text-emerald-400'
+                  }`}
+                  title={w.fulfilled ? 'Marcar como pendiente' : 'Marcar como conseguida'}
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setEditing(w)}
+                  className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60"
+                  title="Editar"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {editing && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={saveWanted}
+            className="bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-lg p-5 space-y-3 text-sm max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-amber-300">Editar buscado</h3>
+              <button type="button" onClick={() => setEditing(null)}>
+                <X className="w-5 h-5 text-zinc-400" />
+              </button>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              {!w.fulfilled && w.movieId && (
-                <button
-                  onClick={() => convertToCollection(w)}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs hover:bg-emerald-500/25"
-                  title="Añadir a Colección y marcar conseguida"
-                >
-                  <ArrowRightCircle className="w-3.5 h-3.5" />
-                  A colección
-                </button>
-              )}
-              <button
-                onClick={() =>
-                  mutateOfflineFirst('wanted_items', 'update', {
-                    recordId: w.id,
-                    payload: { fulfilled: !w.fulfilled },
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Título</label>
+              <input
+                type="text"
+                value={editing.title ?? ''}
+                onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                Película vinculada en BBDD
+              </label>
+              <select
+                value={editing.movieId ?? ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    movieId: e.target.value ? Number(e.target.value) : null,
                   })
                 }
-                className={`p-1.5 rounded-md ${
-                  w.fulfilled ? 'text-emerald-400' : 'text-zinc-400 hover:text-emerald-400'
-                }`}
-                title={w.fulfilled ? 'Marcar como pendiente' : 'Marcar como conseguida'}
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
               >
-                <CheckCircle2 className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setConfirmDelete({ id: w.id, label: w.title })}
-                className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md"
-                title="Eliminar"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+                <option value="">Sin vincular</option>
+                {sortedMovies.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title}
+                    {m.year ? ` (${m.year})` : ''}
+                    {m.needsEnrichment ? ' [por completar]' : ''}
+                    {showDbIds ? ` #${m.id}` : ''}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
-        ))}
-      </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Tipo</label>
+                <select
+                  value={editing.wantedType ?? 'download'}
+                  onChange={(e) =>
+                    setEditing({ ...editing, wantedType: e.target.value as 'download' | 'buy' })
+                  }
+                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                >
+                  <option value="download">Descargar</option>
+                  <option value="buy">Comprar</option>
+                </select>
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="inline-flex items-center gap-2 text-sm text-zinc-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editing.fulfilled)}
+                    onChange={(e) => setEditing({ ...editing, fulfilled: e.target.checked })}
+                    className="rounded border-zinc-600 bg-[#0b0d12] text-amber-500"
+                  />
+                  Conseguida
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Notas</label>
+              <input
+                type="text"
+                value={editing.notes ?? ''}
+                onChange={(e) => setEditing({ ...editing, notes: e.target.value || null })}
+                placeholder="Formato, edición, año..."
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <div>
+                {editing.id && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete({ id: editing.id!, label: editing.title ?? 'este buscado' })}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-sm hover:bg-rose-500/25"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Eliminar
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
+                >
+                  <Check className="w-4 h-4" />
+                  Guardar
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
 
       {confirmDelete && (
         <ConfirmDeleteModal
@@ -227,6 +418,7 @@ export const WantedView: React.FC<Props> = ({
           onConfirm={async () => {
             await mutateOfflineFirst('wanted_items', 'delete', { recordId: confirmDelete.id });
             setConfirmDelete(null);
+            setEditing(null);
           }}
         />
       )}

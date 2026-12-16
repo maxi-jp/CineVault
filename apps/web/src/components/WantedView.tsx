@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, ShoppingBag, CheckCircle2, Plus, Trash2, Search, ArrowRightCircle } from 'lucide-react';
 import type { MovieRow, WantedItemRow } from '../db/localDb';
 import { mutateOfflineFirst } from '../services/syncService';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface Props {
   wantedItems: WantedItemRow[];
@@ -14,6 +15,7 @@ export const WantedView: React.FC<Props> = ({ wantedItems, movies }) => {
   const [newTitle, setNewTitle] = useState('');
   const [newNotes, setNewNotes] = useState('');
   const [newType, setNewType] = useState<'download' | 'buy'>('download');
+  const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
   const counts = useMemo(() => ({
     download: wantedItems.filter((w) => !w.fulfilled && w.wantedType === 'download').length,
@@ -193,7 +195,7 @@ export const WantedView: React.FC<Props> = ({ wantedItems, movies }) => {
                 <CheckCircle2 className="w-4 h-4" />
               </button>
               <button
-                onClick={() => mutateOfflineFirst('wanted_items', 'delete', { recordId: w.id })}
+                onClick={() => setConfirmDelete({ id: w.id, label: w.title })}
                 className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md"
                 title="Eliminar"
               >
@@ -203,6 +205,17 @@ export const WantedView: React.FC<Props> = ({ wantedItems, movies }) => {
           </div>
         ))}
       </div>
+
+      {confirmDelete && (
+        <ConfirmDeleteModal
+          title={confirmDelete.label}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={async () => {
+            await mutateOfflineFirst('wanted_items', 'delete', { recordId: confirmDelete.id });
+            setConfirmDelete(null);
+          }}
+        />
+      )}
     </div>
   );
 };

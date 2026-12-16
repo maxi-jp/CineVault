@@ -20,6 +20,7 @@ import {
 } from '@movies-db/shared';
 import type { MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface Props {
   movies: MovieRow[];
@@ -32,6 +33,7 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist }) => {
   const [typeFilter, setTypeFilter] = useState<'all' | 'movie' | 'series'>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<WatchlistEntryRow> | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
@@ -261,7 +263,7 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist }) => {
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => mutateOfflineFirst('watchlist_entries', 'delete', { recordId: w.id })}
+                    onClick={() => setConfirmDelete({ id: w.id, label: title })}
                     className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md hover:bg-zinc-800/60"
                     title="Eliminar"
                   >
@@ -503,6 +505,17 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist }) => {
             </div>
           </form>
         </div>
+      )}
+
+      {confirmDelete && (
+        <ConfirmDeleteModal
+          title={confirmDelete.label}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={async () => {
+            await mutateOfflineFirst('watchlist_entries', 'delete', { recordId: confirmDelete.id });
+            setConfirmDelete(null);
+          }}
+        />
       )}
     </div>
   );

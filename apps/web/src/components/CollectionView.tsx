@@ -28,6 +28,7 @@ import type {
 } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc, uploadCoverFile } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface Props {
   movies: MovieRow[];
@@ -73,6 +74,11 @@ export const CollectionView: React.FC<Props> = ({
   const [editingSeriesEntry, setEditingSeriesEntry] = useState<Partial<SeriesEntryRow> | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<{
+    entity: 'movie_entries' | 'series_entries';
+    id: number;
+    label: string;
+  } | null>(null);
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
@@ -467,7 +473,13 @@ export const CollectionView: React.FC<Props> = ({
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => mutateOfflineFirst('movie_entries', 'delete', { recordId: entry.id })}
+                    onClick={() =>
+                      setConfirmDelete({
+                        entity: 'movie_entries',
+                        id: entry.id,
+                        label: `${movie?.title ?? 'esta copia'} (${entry.format})`,
+                      })
+                    }
                     className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md hover:bg-zinc-800/60"
                     title="Eliminar copia"
                   >
@@ -569,7 +581,13 @@ export const CollectionView: React.FC<Props> = ({
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => mutateOfflineFirst('series_entries', 'delete', { recordId: entry.id })}
+                    onClick={() =>
+                      setConfirmDelete({
+                        entity: 'series_entries',
+                        id: entry.id,
+                        label: `${serie?.title ?? 'esta serie'} · T${entry.seasonLabel}`,
+                      })
+                    }
                     className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md hover:bg-zinc-800/60"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -979,6 +997,17 @@ export const CollectionView: React.FC<Props> = ({
             </div>
           </form>
         </div>
+      )}
+
+      {confirmDelete && (
+        <ConfirmDeleteModal
+          title={confirmDelete.label}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={async () => {
+            await mutateOfflineFirst(confirmDelete.entity, 'delete', { recordId: confirmDelete.id });
+            setConfirmDelete(null);
+          }}
+        />
       )}
     </div>
   );

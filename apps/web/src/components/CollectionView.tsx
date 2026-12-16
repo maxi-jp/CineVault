@@ -264,19 +264,20 @@ export const CollectionView: React.FC<Props> = ({
   async function saveMovieEntry(e: React.FormEvent) {
     e.preventDefault();
     if (!editingMovieEntry || !editingMovieEntry.movieId || !editingMovieEntry.format) return;
+    const isDigital = editingMovieEntry.format.toLowerCase() === 'digital';
     const payload = {
       movieId: Number(editingMovieEntry.movieId),
       format: editingMovieEntry.format,
       storageId: editingMovieEntry.storageId ? Number(editingMovieEntry.storageId) : null,
-      digitalFormat: editingMovieEntry.digitalFormat || null,
-      digitalQuality: editingMovieEntry.digitalQuality || null,
+      digitalFormat: isDigital ? (editingMovieEntry.digitalFormat || null) : null,
+      digitalQuality: isDigital ? (editingMovieEntry.digitalQuality || null) : null,
       editionNotes: editingMovieEntry.editionNotes || null,
       acquiredAt: editingMovieEntry.acquiredAt || null,
       store: editingMovieEntry.store || null,
       price: editingMovieEntry.price !== undefined && editingMovieEntry.price !== null && String(editingMovieEntry.price) !== ''
         ? Number(editingMovieEntry.price)
         : null,
-      owner: editingMovieEntry.owner || null,
+      owner: isDigital ? null : (editingMovieEntry.owner || null),
       imageUrl: editingMovieEntry.imageUrl?.trim() || null,
     };
     if (editingMovieEntry.id) {
@@ -720,107 +721,137 @@ export const CollectionView: React.FC<Props> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Formato</label>
-                  <select
-                    value={editingMovieEntry.format ?? 'Blu-ray'}
-                    onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, format: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  >
-                    {formatOptions.map((f) => (
-                      <option key={f} value={f}>{f}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Soporte / Disco duro</label>
-                  <select
-                    value={editingMovieEntry.storageId ?? ''}
-                    onChange={(e) =>
-                      setEditingMovieEntry({
-                        ...editingMovieEntry,
-                        storageId: e.target.value ? Number(e.target.value) : null,
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  >
-                    <option value="">Sin especificar</option>
-                    {storageMedia.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              {(() => {
+                const isDigital = (editingMovieEntry.format ?? 'Blu-ray').toLowerCase() === 'digital';
+                const availableStorages = isDigital
+                  ? storageMedia.filter((s) => s.kind !== 'physical_shelf')
+                  : storageMedia.filter((s) => s.kind !== 'hard_drive');
+                return (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs text-zinc-400 mb-1">Formato</label>
+                        <select
+                          value={editingMovieEntry.format ?? 'Blu-ray'}
+                          onChange={(e) => {
+                            const nextFormat = e.target.value;
+                            const nextDigital = nextFormat.toLowerCase() === 'digital';
+                            const currentStorage = editingMovieEntry.storageId
+                              ? storageMap.get(editingMovieEntry.storageId)
+                              : undefined;
+                            const incompatibleStorage = nextDigital
+                              ? currentStorage?.kind === 'physical_shelf'
+                              : currentStorage?.kind === 'hard_drive';
+                            setEditingMovieEntry({
+                              ...editingMovieEntry,
+                              format: nextFormat,
+                              storageId: incompatibleStorage ? null : editingMovieEntry.storageId,
+                            });
+                          }}
+                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                        >
+                          {formatOptions.map((f) => (
+                            <option key={f} value={f}>{f}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs text-zinc-400 mb-1">
+                          {isDigital ? 'Soporte / Disco duro' : 'Soporte físico'}
+                        </label>
+                        <select
+                          value={editingMovieEntry.storageId ?? ''}
+                          onChange={(e) =>
+                            setEditingMovieEntry({
+                              ...editingMovieEntry,
+                              storageId: e.target.value ? Number(e.target.value) : null,
+                            })
+                          }
+                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                        >
+                          <option value="">Sin especificar</option>
+                          {availableStorages.map((s) => (
+                            <option key={s.id} value={s.id}>{s.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Formato digital</label>
-                  <select
-                    value={editingMovieEntry.digitalFormat ?? ''}
-                    onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, digitalFormat: e.target.value || null })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  >
-                    <option value="">N/A</option>
-                    {DIGITAL_FORMAT_OPTIONS.map((f) => (
-                      <option key={f} value={f}>{f}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Calidad digital</label>
-                  <select
-                    value={editingMovieEntry.digitalQuality ?? ''}
-                    onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, digitalQuality: e.target.value || null })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  >
-                    <option value="">N/A</option>
-                    {DIGITAL_QUALITY_OPTIONS.map((q) => (
-                      <option key={q} value={q}>{q}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                    {isDigital && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs text-zinc-400 mb-1">Formato digital</label>
+                          <select
+                            value={editingMovieEntry.digitalFormat ?? ''}
+                            onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, digitalFormat: e.target.value || null })}
+                            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                          >
+                            <option value="">N/A</option>
+                            {DIGITAL_FORMAT_OPTIONS.map((f) => (
+                              <option key={f} value={f}>{f}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs text-zinc-400 mb-1">Calidad digital</label>
+                          <select
+                            value={editingMovieEntry.digitalQuality ?? ''}
+                            onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, digitalQuality: e.target.value || null })}
+                            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                          >
+                            <option value="">N/A</option>
+                            {DIGITAL_QUALITY_OPTIONS.map((q) => (
+                              <option key={q} value={q}>{q}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Propiedad</label>
-                  <select
-                    value={editingMovieEntry.owner ?? ''}
-                    onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, owner: e.target.value || null })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  >
-                    <option value="">—</option>
-                    {ownerOptions.map((o) => (
-                      <option key={o} value={o}>{o}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Fecha</label>
-                  <input
-                    type="date"
-                    value={editingMovieEntry.acquiredAt ?? ''}
-                    onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, acquiredAt: e.target.value || null })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Precio (€)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={editingMovieEntry.price ?? ''}
-                    onChange={(e) =>
-                      setEditingMovieEntry({
-                        ...editingMovieEntry,
-                        price: e.target.value ? Number(e.target.value) : null,
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  />
-                </div>
-              </div>
+                    <div className={`grid gap-3 ${isDigital ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                      {!isDigital && (
+                        <div>
+                          <label className="block text-xs text-zinc-400 mb-1">Propiedad</label>
+                          <select
+                            value={editingMovieEntry.owner ?? ''}
+                            onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, owner: e.target.value || null })}
+                            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                          >
+                            <option value="">—</option>
+                            {ownerOptions.map((o) => (
+                              <option key={o} value={o}>{o}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      <div>
+                        <label className="block text-xs text-zinc-400 mb-1">Fecha</label>
+                        <input
+                          type="date"
+                          value={editingMovieEntry.acquiredAt ?? ''}
+                          onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, acquiredAt: e.target.value || null })}
+                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-zinc-400 mb-1">Precio (€)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={editingMovieEntry.price ?? ''}
+                          onChange={(e) =>
+                            setEditingMovieEntry({
+                              ...editingMovieEntry,
+                              price: e.target.value ? Number(e.target.value) : null,
+                            })
+                          }
+                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                        />
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
 
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">Edición / Notas</label>

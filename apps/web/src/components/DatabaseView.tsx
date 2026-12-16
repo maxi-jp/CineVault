@@ -25,6 +25,7 @@ import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface Props {
   movies: MovieRow[];
@@ -36,6 +37,7 @@ interface Props {
   onSelectStorage: (id: number | null) => void;
   allowCatalogDelete?: boolean;
   showDbIds?: boolean;
+  onZoomCover?: (url: string, title: string) => void;
 }
 
 type DbTab = 'movies' | 'series' | 'storage';
@@ -50,6 +52,7 @@ export const DatabaseView: React.FC<Props> = ({
   onSelectStorage,
   allowCatalogDelete = false,
   showDbIds = false,
+  onZoomCover,
 }) => {
   const [tab, setTab] = useState<DbTab>(selectedStorageId ? 'storage' : 'movies');
   const [search, setSearch] = useState('');
@@ -59,6 +62,8 @@ export const DatabaseView: React.FC<Props> = ({
   const [editingSeries, setEditingSeries] = useState<Partial<SeriesRow> | null>(null);
   const [editingStorage, setEditingStorage] = useState<Partial<StorageMediaRow> | null>(null);
   const [confirmDeleteStorage, setConfirmDeleteStorage] = useState(false);
+
+  useLockBodyScroll(Boolean(editingStorage));
 
   React.useEffect(() => {
     if (selectedStorageId !== null) setTab('storage');
@@ -254,14 +259,19 @@ export const DatabaseView: React.FC<Props> = ({
               <CardCoverBackground src={thumb} />
               <div className="relative z-10 flex items-stretch justify-between gap-3.5">
                 {thumb && (
-                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => onZoomCover?.(thumb, m.title)}
+                    className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
+                    title="Ver portada a tamaño completo"
+                  >
                     <img
                       src={thumb}
                       alt={m.title}
                       loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
-                  </div>
+                  </button>
                 )}
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
@@ -276,8 +286,13 @@ export const DatabaseView: React.FC<Props> = ({
                     </span>
                   )}
                 </div>
+                {m.originalTitle && m.originalTitle.trim() !== m.title.trim() && (
+                  <div className="text-xs italic text-zinc-300/90 truncate">
+                    V.O.: {m.originalTitle}
+                  </div>
+                )}
                 <p className="text-xs text-zinc-400 truncate">
-                  {[m.originalTitle && m.originalTitle !== m.title ? m.originalTitle : null, m.director, m.year, m.durationMin ? `${m.durationMin} min` : null, m.country]
+                  {[m.director, m.year, m.durationMin ? `${m.durationMin} min` : null, m.country]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
@@ -317,14 +332,19 @@ export const DatabaseView: React.FC<Props> = ({
               <CardCoverBackground src={thumb} />
               <div className="relative z-10 flex items-stretch justify-between gap-3.5">
                 {thumb && (
-                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => onZoomCover?.(thumb, s.title)}
+                    className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
+                    title="Ver portada a tamaño completo"
+                  >
                     <img
                       src={thumb}
                       alt={s.title}
                       loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
-                  </div>
+                  </button>
                 )}
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
@@ -339,6 +359,11 @@ export const DatabaseView: React.FC<Props> = ({
                     </span>
                   )}
                 </div>
+                {s.originalTitle && s.originalTitle.trim() !== s.title.trim() && (
+                  <div className="text-xs italic text-zinc-300/90 truncate">
+                    V.O.: {s.originalTitle}
+                  </div>
+                )}
                 <p className="text-xs text-zinc-400 truncate">
                   {[s.startYear, s.totalSeasons ? `${s.totalSeasons} temp.` : null, s.platform, s.country]
                     .filter(Boolean)

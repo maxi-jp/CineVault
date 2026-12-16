@@ -3,6 +3,7 @@ import { Check, Trash2, X } from 'lucide-react';
 import type { MovieRow, SeriesRow } from '../db/localDb';
 import { getCoverSrc, mutateOfflineFirst } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface MovieModalProps {
   movie: Partial<MovieRow>;
@@ -18,6 +19,7 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
   onClose,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  useLockBodyScroll(true);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!movie.title?.trim()) return;
@@ -223,6 +225,7 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
   onClose,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  useLockBodyScroll(true);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!serie.title?.trim()) return;

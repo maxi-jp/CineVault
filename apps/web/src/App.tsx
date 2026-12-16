@@ -18,6 +18,7 @@ import { BacklogView } from './components/BacklogView';
 import { WantedView } from './components/WantedView';
 import { DatabaseView } from './components/DatabaseView';
 import { OptionsView } from './components/OptionsView';
+import { CoverLightboxModal } from './components/CoverLightboxModal';
 
 type MainTab = 'collection' | 'backlog' | 'wanted' | 'database' | 'options';
 
@@ -33,6 +34,7 @@ export function App() {
   const [showDbIds, setShowDbIds] = useState(
     () => localStorage.getItem('cinevault_show_db_ids') === 'true',
   );
+  const [zoomedCover, setZoomedCover] = useState<{ url: string; title: string } | null>(null);
 
   function handleToggleCatalogDelete(val: boolean) {
     setAllowCatalogDelete(val);
@@ -159,10 +161,17 @@ export function App() {
             onSelectStorage={openStorageInspector}
             allowCatalogDelete={allowCatalogDelete}
             showDbIds={showDbIds}
+            onZoomCover={(url, title) => setZoomedCover({ url, title })}
           />
         )}
         {activeTab === 'backlog' && (
-          <BacklogView movies={movies} series={series} watchlist={watchlist} showDbIds={showDbIds} />
+          <BacklogView
+            movies={movies}
+            series={series}
+            watchlist={watchlist}
+            showDbIds={showDbIds}
+            onZoomCover={(url, title) => setZoomedCover({ url, title })}
+          />
         )}
         {activeTab === 'wanted' && (
           <WantedView wantedItems={wantedItems} movies={movies} showDbIds={showDbIds} />
@@ -178,6 +187,7 @@ export function App() {
             onSelectStorage={setSelectedStorageId}
             allowCatalogDelete={allowCatalogDelete}
             showDbIds={showDbIds}
+            onZoomCover={(url, title) => setZoomedCover({ url, title })}
           />
         )}
         {activeTab === 'options' && (
@@ -202,6 +212,14 @@ export function App() {
           />
         )}
       </main>
+
+      {zoomedCover && (
+        <CoverLightboxModal
+          url={zoomedCover.url}
+          title={zoomedCover.title}
+          onClose={() => setZoomedCover(null)}
+        />
+      )}
     </div>
   );
 }

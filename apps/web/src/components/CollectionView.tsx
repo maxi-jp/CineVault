@@ -31,6 +31,7 @@ import { mutateOfflineFirst, getCoverSrc, uploadCoverFile } from '../services/sy
 import { CardCoverBackground } from './CardCoverBackground';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface Props {
   movies: MovieRow[];
@@ -41,6 +42,7 @@ interface Props {
   onSelectStorage: (storageId: number) => void;
   allowCatalogDelete?: boolean;
   showDbIds?: boolean;
+  onZoomCover?: (url: string, title: string) => void;
 }
 
 type SubTab = 'movies' | 'series';
@@ -64,6 +66,7 @@ export const CollectionView: React.FC<Props> = ({
   onSelectStorage,
   allowCatalogDelete = false,
   showDbIds = false,
+  onZoomCover,
 }) => {
   const [subTab, setSubTab] = useState<SubTab>('movies');
   const [search, setSearch] = useState('');
@@ -88,8 +91,18 @@ export const CollectionView: React.FC<Props> = ({
   const [editingCatalogMovie, setEditingCatalogMovie] = useState<Partial<MovieRow> | null>(null);
   const [editingCatalogSeries, setEditingCatalogSeries] = useState<Partial<SeriesRow> | null>(null);
 
+  useLockBodyScroll(Boolean(editingMovieEntry || editingSeriesEntry));
+
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
+  const sortedMovies = useMemo(
+    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    [movies],
+  );
+  const sortedSeries = useMemo(
+    () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    [series],
+  );
   const storageMap = useMemo(() => new Map(storageMedia.map((s) => [s.id, s])), [storageMedia]);
 
   const formatOptions = useMemo(() => {
@@ -453,14 +466,19 @@ export const CollectionView: React.FC<Props> = ({
               <CardCoverBackground src={thumb} />
               <div className="relative z-10 flex items-stretch gap-3.5 h-full">
                 {thumb && (
-                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => onZoomCover?.(thumb, movie?.title ?? '')}
+                    className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
+                    title="Ver portada a tamaño completo"
+                  >
                     <img
                       src={thumb}
                       alt={movie?.title ?? ''}
                       loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
-                  </div>
+                  </button>
                 )}
               <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
               <div className="flex items-start justify-between gap-2">
@@ -556,14 +574,19 @@ export const CollectionView: React.FC<Props> = ({
               <CardCoverBackground src={thumb} />
               <div className="relative z-10 flex items-stretch gap-3.5 h-full">
                 {thumb && (
-                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => onZoomCover?.(thumb, serie?.title ?? '')}
+                    className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
+                    title="Ver portada a tamaño completo"
+                  >
                     <img
                       src={thumb}
                       alt={serie?.title ?? ''}
                       loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
-                  </div>
+                  </button>
                 )}
               <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
               <div className="flex items-start justify-between gap-2">
@@ -669,7 +692,7 @@ export const CollectionView: React.FC<Props> = ({
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                   required
                 >
-                  {movies.map((m) => (
+                  {sortedMovies.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.title} {m.year ? `(${m.year})` : ''}
                     </option>
@@ -895,7 +918,7 @@ export const CollectionView: React.FC<Props> = ({
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                   required
                 >
-                  {series.map((s) => (
+                  {sortedSeries.map((s) => (
                     <option key={s.id} value={s.id}>{s.title}</option>
                   ))}
                 </select>

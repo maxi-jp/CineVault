@@ -1,5 +1,6 @@
 import React from 'react';
 import { Trash2, X } from 'lucide-react';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface Props {
   title: string;
@@ -14,6 +15,8 @@ export const ConfirmDeleteModal: React.FC<Props> = ({
   onCancel,
   onConfirm,
 }) => {
+  useLockBodyScroll(true);
+
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-sm p-5 space-y-4 text-sm shadow-xl">

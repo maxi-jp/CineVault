@@ -21,23 +21,41 @@ import {
 import type { MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface Props {
   movies: MovieRow[];
   series: SeriesRow[];
   watchlist: WatchlistEntryRow[];
   showDbIds?: boolean;
+  onZoomCover?: (url: string, title: string) => void;
 }
 
-export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDbIds = false }) => {
+export const BacklogView: React.FC<Props> = ({
+  movies,
+  series,
+  watchlist,
+  showDbIds = false,
+  onZoomCover,
+}) => {
   const [statusTab, setStatusTab] = useState<'to_watch' | 'watching' | 'watched' | 'all'>('to_watch');
   const [typeFilter, setTypeFilter] = useState<'all' | 'movie' | 'series'>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<WatchlistEntryRow> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
+  useLockBodyScroll(Boolean(editing));
+
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
+  const sortedMovies = useMemo(
+    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    [movies],
+  );
+  const sortedSeries = useMemo(
+    () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    [series],
+  );
 
   const counts = useMemo(() => {
     const c = { to_watch: 0, watching: 0, watched: 0, all: watchlist.length };
@@ -227,12 +245,19 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDb
             >
               <div className="flex items-start justify-between gap-2.5">
                 {thumb && (
-                  <img
-                    src={thumb}
-                    alt={title}
-                    loading="lazy"
-                    className="w-11 h-16 object-cover rounded-md border border-[#232938] shrink-0 bg-[#0b0d12]"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => onZoomCover?.(thumb, title)}
+                    className="w-11 h-16 shrink-0 rounded-md overflow-hidden hover:scale-105 transition bg-[#0b0d12]"
+                    title="Ver portada a tamaño completo"
+                  >
+                    <img
+                      src={thumb}
+                      alt={title}
+                      loading="lazy"
+                      className="w-full h-full object-cover rounded-md border border-[#232938]"
+                    />
+                  </button>
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -265,13 +290,6 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDb
                     title="Editar"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => setConfirmDelete({ id: w.id, label: title })}
-                    className="p-1.5 text-zinc-500 hover:text-rose-400 rounded-md hover:bg-zinc-800/60"
-                    title="Eliminar"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -349,8 +367,8 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDb
                       setEditing({
                         ...editing,
                         mediaType: mt,
-                        movieId: mt === 'movie' ? movies[0]?.id : null,
-                        seriesId: mt === 'series' ? series[0]?.id : null,
+                        movieId: mt === 'movie' ? sortedMovies[0]?.id : null,
+                        seriesId: mt === 'series' ? sortedSeries[0]?.id : null,
                       });
                     }}
                     className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
@@ -384,7 +402,7 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDb
                     className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                     required
                   >
-                    {series.map((s) => (
+                    {sortedSeries.map((s) => (
                       <option key={s.id} value={s.id}>{s.title}</option>
                     ))}
                   </select>
@@ -395,7 +413,7 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDb
                     className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                     required
                   >
-                    {movies.map((m) => (
+                    {sortedMovies.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.title} {m.year ? `(${m.year})` : ''}
                       </option>
@@ -491,21 +509,41 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDb
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
-              >
-                <Check className="w-4 h-4" />
-                Guardar
-              </button>
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <div>
+                {editing.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const itemTitle =
+                        editing.mediaType === 'series'
+                          ? seriesMap.get(editing.seriesId ?? 0)?.title
+                          : movieMap.get(editing.movieId ?? 0)?.title;
+                      setConfirmDelete({ id: editing.id!, label: itemTitle ?? 'esta entrada' });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-sm hover:bg-rose-500/25"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Eliminar
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
+                >
+                  <Check className="w-4 h-4" />
+                  Guardar
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -518,6 +556,7 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist, showDb
           onConfirm={async () => {
             await mutateOfflineFirst('watchlist_entries', 'delete', { recordId: confirmDelete.id });
             setConfirmDelete(null);
+            setEditing(null);
           }}
         />
       )}

@@ -1,108 +1,108 @@
-# CineVault — Filmoteca Familiar (PWA & API)
+# CineVault — Family Movie & Series Collection Manager (PWA & API)
 
-**CineVault** es una aplicación web progresiva (**PWA**) *offline-first* en español para gestionar una colección familiar de **películas y series** (físicas y digitales), su **watch backlog** (pendientes, en curso y vistas), una lista de **buscados** y el inventario de **soportes y discos duros**.
+**CineVault** is an offline-first **Progressive Web Application (PWA)** (UI in Spanish) for managing a family collection of **movies and TV series** (physical and digital), a **watch backlog** (to watch, watching, watched), a **wanted list**, and a **storage media / hard drive inventory**.
 
-Diseñada para funcionar tanto en ordenador en red local como instalada en el móvil mediante **Tailscale**, manteniendo una caché completa en **IndexedDB (`Dexie.js`)** para consultar y editar incluso cuando no hay conexión con el servidor API.
-
----
-
-## Características principales
-
-- **Colección (Películas y Series)**:
-  - Filtros y ordenación por **título**, **director**, **año**, **género**, **formato** (`UHD Blu-ray`, `Blu-ray`, `Blu-ray 3D`, `DVD`, `digital`…), **soporte / disco duro** y **propietario**.
-  - Alta, edición y borrado de copias físicas o digitales (códec, calidad, notas de edición, fecha y precio).
-- **Watch Backlog (Pendientes, Viendo y Vistas)**:
-  - Seguimiento de películas pendientes (con fecha de añadido), películas vistas (con fecha, puntuación `0.0–10.0` y reseña) y series en curso (con última temporada/episodio visto y botón rápido `+1`).
-  - Cada entrada del backlog está vinculada directamente a su ficha en la base de datos.
-- **Buscados**:
-  - Listas separadas para títulos **Para descargar**, **Para comprar** y **Conseguidos**, con conversión en 1 clic a la colección.
-- **Base de datos y Soportes / Discos**:
-  - Catálogo completo de **Películas** y **Series** (compatible con datos importados de FilmAffinity) y marcador de *fichas por completar*.
-  - Vista dedicada de **Soportes y Discos**: al seleccionar cualquier disco duro o estantería se listan todas las películas y temporadas almacenadas en él.
-- **Portadas y caché local WebP (`sharp`)**:
-  - Escaneo inicial automático (`npm run db:fetch-covers`) mediante IMDb / TVmaze para descargar pósters y convertirlos a **WebP** en disco (`apps/api/data/covers/`), sirviéndolos siempre desde local (con caché `CacheFirst` en la PWA).
-  - Tarjetas en **Base de datos** y **Colección** con la carátula difuminada en el lado derecho; en Colección se prioriza la imagen específica de la copia (URL o subida desde la galería del móvil) y, si no tiene, la de la ficha de catálogo.
-- **Offline-first + Tailscale**:
-  - Sincronización completa mediante `/api/sync/snapshot` y cola de mutaciones offline (`/api/sync/push`) cuando se recupera la conexión con el servidor.
-  - Configurable desde **Opciones** (URL del servidor API, sincronización manual, copia de seguridad en JSON y control de versión `vX.Y.Z`).
+Designed to run both on a home PC/server and installed on mobile via **Tailscale**, caching the entire library locally in **IndexedDB (`Dexie.js`)** so you can browse and edit even when the API server is unreachable.
 
 ---
 
-## Stack tecnológico
+## Key Features
 
-| Capa | Tecnología | Uso |
+- **Collection (Movies & Series)**:
+  - Filter and sort by **title**, **director**, **year**, **genre**, **format** (`UHD Blu-ray`, `Blu-ray`, `Blu-ray 3D`, `DVD`, `digital`, etc.), **storage medium / hard drive**, and **owner**.
+  - Create, edit, and delete physical or digital copies (codec, quality, edition notes, purchase date, and price).
+- **Watch Backlog (To Watch, Watching, Watched)**:
+  - Track movies to watch (with added date), watched movies (with watched date, `0.0–10.0` rating, and review), and in-progress series (with last season/episode watched and quick `+1` episode button).
+  - Every backlog entry is linked directly to its corresponding catalog record in the database.
+- **Wanted List**:
+  - Separate lists for **To Download**, **To Buy**, and **Fulfilled**, with one-click conversion into the collection.
+- **Database & Storage Media Inspector**:
+  - Full **Movies** and **Series** catalog (compatible with FilmAffinity exports) with a *needs enrichment* flag.
+  - Dedicated **Storage & Drives** view: clicking any hard drive or shelf lists all movies and series seasons stored on it.
+- **Cover Art & Local WebP Cache (`sharp`)**:
+  - Batch initial poster scanner (`npm run db:fetch-covers`) using IMDb / TVmaze to download posters and convert them to **WebP** on disk (`apps/api/data/covers/`), served locally (with `CacheFirst` Workbox caching in the PWA).
+  - **Database** and **Collection** cards render a full-card blurred cover background plus a sharp left-side poster; Collection entries prioritize their own specific image (URL or uploaded from mobile gallery) and fall back to the catalog cover.
+- **Offline-First + Tailscale**:
+  - Full snapshot sync via `/api/sync/snapshot` and offline mutation queue (`/api/sync/push`) when reconnecting to the server.
+  - Configurable in **Options** (API server URL, manual sync, JSON backup export, DB ID display toggle, optional catalog delete toggle, and `vX.Y.Z` version badge).
+
+---
+
+## Tech Stack
+
+| Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Monorepo** | npm Workspaces (`packages/shared`, `apps/api`, `apps/web`) | Contratos Zod y tipos compartidos |
-| **Base de datos** | PostgreSQL (`@electric-sql/pglite` en local / `postgres` en prod) | Persistencia embebida sin instalación o Postgres externo |
-| **ORM** | Drizzle ORM | Esquema tipado y consultas SQL |
-| **Backend API** | Fastify 5 + `@fastify/cors` + `@fastify/compress` + `@fastify/static` | API REST, sincronización y servicio de la PWA compilada |
-| **Frontend PWA** | React 19 + Vite 6 + Tailwind CSS 4 + `vite-plugin-pwa` | Interfaz oscura cinematográfica instalable |
-| **Modo Offline** | Dexie.js (IndexedDB) | Caché local y cola de cambios pendientes |
-| **Tests** | Vitest | Pruebas de integración contra PGlite en memoria |
+| **Monorepo** | npm Workspaces (`packages/shared`, `apps/api`, `apps/web`) | Shared Zod contracts and TypeScript types |
+| **Database** | PostgreSQL (`@electric-sql/pglite` locally / `postgres` in prod) | Zero-install embedded Postgres or external Postgres |
+| **ORM** | Drizzle ORM | Type-safe schema and SQL queries |
+| **Backend API** | Fastify 5 + `@fastify/cors` + `@fastify/compress` + `@fastify/static` | REST API, sync, WebP cover cache, and static PWA serving |
+| **Frontend PWA** | React 19 + Vite 6 + Tailwind CSS 4 + `vite-plugin-pwa` | Dark cinema-themed installable PWA |
+| **Offline Engine** | Dexie.js (IndexedDB) | Local-first cache and offline mutation queue |
+| **Tests** | Vitest | Integration tests against in-memory PGlite |
 
 ---
 
-## Estructura del repositorio
+## Repository Structure
 
 ```text
 movies_db/
-├── .env.example                 # Plantilla de variables de entorno
-├── package.json                 # Scripts del monorepo y versión maestra (SemVer)
+├── .env.example                 # Environment variable template
+├── package.json                 # Workspace scripts & master SemVer version
 ├── tsconfig.base.json
 ├── packages/
-│   └── shared/                  # @movies-db/shared: esquemas Zod y constantes
+│   └── shared/                  # @movies-db/shared: Zod schemas & base catalogs
 └── apps/
     ├── api/                     # @movies-db/api: Fastify + Drizzle + PGlite
-    │   ├── data/                # (Ignorado en Git) BD local e importaciones
+    │   ├── data/                # (Git-ignored) local DB, covers & imports
     │   └── src/
-    │       ├── db/              # schema.ts y client.ts
-    │       ├── routes/          # crud.ts y sync.ts
-    │       ├── scripts/         # import-all.ts (importador Sheet/Doc)
-    │       └── __tests__/       # Tests de integración
+    │       ├── db/              # schema.ts & client.ts
+    │       ├── routes/          # crud.ts, sync.ts & covers.ts
+    │       ├── scripts/         # import-all.ts & fetch-covers.ts
+    │       └── __tests__/       # Integration tests
     └── web/                     # @movies-db/web: React + Vite + Dexie PWA
         └── src/
             ├── db/              # localDb.ts (IndexedDB)
             ├── services/        # syncService.ts (offline-first)
-            └── components/      # CollectionView, BacklogView, WantedView, DatabaseView, OptionsView
+            └── components/      # CollectionView, BacklogView, WantedView, DatabaseView, OptionsView, etc.
 ```
 
 ---
 
-## Puesta en marcha
+## Getting Started
 
-1. **Instalar dependencias**:
+1. **Install dependencies**:
    ```bash
    npm install
    ```
 
-2. **Configurar variables de entorno** (opcional, para personalizar propietarios, formatos extra o soportes físicos):
+2. **Configure environment variables** (optional, for custom port, owners, extra formats, or physical storage names):
    ```bash
    cp .env.example .env
    ```
 
-3. **Arrancar en desarrollo** (API en `:3002` + Web en `:5174`):
+3. **Run in development** (API on `:3002` + Web on `:5174`):
    ```bash
    npm run dev:api
    npm run dev:web
    ```
 
-4. **Compilar y servir todo desde un único puerto (recomendado para Tailscale)**:
+4. **Build & serve from a single port (recommended for Tailscale)**:
    ```bash
    npm run build
    npm start
    ```
-   La API y la PWA compilada quedarán accesibles en `http://<tu-ip-tailscale>:3002`. En el móvil, abre esa URL e instala la app como PWA (*Añadir a pantalla de inicio*).
+   The API and built PWA will be served at `http://<your-tailscale-ip>:3002` (or via `tailscale serve --bg --https=8443 3002` for HTTPS PWA installation on mobile).
 
-5. **Tests**:
+5. **Run tests**:
    ```bash
    npm test
    ```
 
 ---
 
-## Versionado
+## Versioning
 
-Se sigue versionado semántico `X.Y.Z` en el `package.json` raíz (mostrado en **Opciones**):
-- **`Z`**: pequeños fixes o características menores.
-- **`Y`**: nuevas características y fixes importantes.
-- **`X`**: versiones con grandes cambios o cambios estructurales.
+Uses Semantic Versioning `X.Y.Z` in the root `package.json` (displayed in **Options**):
+- **`Z`**: small fixes or minor tweaks.
+- **`Y`**: new features and important fixes.
+- **`X`**: major or architectural changes.

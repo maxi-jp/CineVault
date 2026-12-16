@@ -80,7 +80,7 @@ movies_db/
    cp .env.example .env
    ```
 
-3. **Arrancar en desarrollo** (API en `:3001` + Web en `:5173`):
+3. **Arrancar en desarrollo** (API en `:3002` + Web en `:5174`):
    ```bash
    npm run dev:api
    npm run dev:web
@@ -91,7 +91,7 @@ movies_db/
    npm run build
    npm start
    ```
-   La API y la PWA compilada quedarán accesibles en `http://<tu-ip-tailscale>:3001`. En el móvil, abre esa URL e instala la app como PWA (*Añadir a pantalla de inicio*).
+   La API y la PWA compilada quedarán accesibles en `http://<tu-ip-tailscale>:3002`. En el móvil, abre esa URL e instala la app como PWA (*Añadir a pantalla de inicio*).
 
 5. **Tests**:
    ```bash

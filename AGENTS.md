@@ -25,7 +25,7 @@ Este archivo mantiene el contexto técnico y las convenciones del proyecto **Cin
 - **Usuario**: Uso familiar único (sin multi-usuario ni autenticación obligatoria por ahora).
 - **Workspaces**:
   - `packages/shared` (`@movies-db/shared`): esquemas Zod (`StorageMediaInputSchema`, `MovieInputSchema`, `SeriesInputSchema`, `MovieEntryInputSchema`, `SeriesEntryInputSchema`, `WatchlistEntryInputSchema`, `WantedItemInputSchema`, `SyncMutationSchema`) y catálogos base (`FORMAT_OPTIONS`, `DIGITAL_FORMAT_OPTIONS`, `DIGITAL_QUALITY_OPTIONS`, `OWNER_OPTIONS`).
-  - `apps/api` (`@movies-db/api`): Fastify 5 + Drizzle ORM + PGlite (`data/pglite`) / PostgreSQL (`DATABASE_URL`). Escucha en `0.0.0.0:3001` y sirve `apps/web/dist` si existe.
+  - `apps/api` (`@movies-db/api`): Fastify 5 + Drizzle ORM + PGlite (`data/pglite`) / PostgreSQL (`DATABASE_URL`). Escucha en `0.0.0.0:3002` (configurable vía `PORT` en `.env`) y sirve `apps/web/dist` si existe.
   - `apps/web` (`@movies-db/web`): React 19 + Vite 6 + Tailwind CSS 4 + `vite-plugin-pwa` + Dexie.js.
 
 ---

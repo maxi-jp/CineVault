@@ -490,33 +490,42 @@ export const DatabaseView: React.FC<Props> = ({
               <h3 className="text-lg font-semibold text-amber-300">{editingStorage.id ? 'Editar soporte' : 'Nuevo soporte / disco'}</h3>
               <button type="button" onClick={() => setEditingStorage(null)}><X className="w-5 h-5 text-zinc-400" /></button>
             </div>
-            <input
-              type="text"
-              placeholder="Nombre (ej. DD 5TB gris)"
-              value={editingStorage.name ?? ''}
-              onChange={(e) => setEditingStorage({ ...editingStorage, name: e.target.value })}
-              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              required
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={editingStorage.kind ?? 'hard_drive'}
-                onChange={(e) => setEditingStorage({ ...editingStorage, kind: e.target.value as StorageKind })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              >
-                {STORAGE_KIND_OPTIONS.map((k) => (
-                  <option key={k} value={k}>
-                    {k === 'hard_drive' ? 'Disco duro' : k === 'physical_shelf' ? 'Estantería / Físico' : 'Otro'}
-                  </option>
-                ))}
-              </select>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Nombre del soporte</label>
               <input
                 type="text"
-                placeholder="Capacidad (ej. 5TB)"
-                value={editingStorage.capacityLabel ?? ''}
-                onChange={(e) => setEditingStorage({ ...editingStorage, capacityLabel: e.target.value })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                placeholder="Nombre (ej. DD 5TB gris)"
+                value={editingStorage.name ?? ''}
+                onChange={(e) => setEditingStorage({ ...editingStorage, name: e.target.value })}
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                required
               />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Tipo</label>
+                <select
+                  value={editingStorage.kind ?? 'hard_drive'}
+                  onChange={(e) => setEditingStorage({ ...editingStorage, kind: e.target.value as StorageKind })}
+                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                >
+                  {STORAGE_KIND_OPTIONS.map((k) => (
+                    <option key={k} value={k}>
+                      {k === 'hard_drive' ? 'Disco duro' : k === 'physical_shelf' ? 'Estantería / Físico' : 'Otro'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Capacidad</label>
+                <input
+                  type="text"
+                  placeholder="Capacidad (ej. 5TB)"
+                  value={editingStorage.capacityLabel ?? ''}
+                  onChange={(e) => setEditingStorage({ ...editingStorage, capacityLabel: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditingStorage(null)} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">Cancelar</button>

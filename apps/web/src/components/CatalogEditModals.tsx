@@ -54,78 +54,109 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({ movie, onChange, onC
             <X className="w-5 h-5 text-zinc-400" />
           </button>
         </div>
-        <input
-          type="text"
-          placeholder="Título"
-          value={movie.title ?? ''}
-          onChange={(e) => onChange({ ...movie, title: e.target.value })}
-          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          required
-        />
-        <input
-          type="text"
-          placeholder="Título original (VO)"
-          value={movie.originalTitle ?? ''}
-          onChange={(e) => onChange({ ...movie, originalTitle: e.target.value })}
-          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-        />
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Título</label>
+          <input
+            type="text"
+            placeholder="Título"
+            value={movie.title ?? ''}
+            onChange={(e) => onChange({ ...movie, title: e.target.value })}
+            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Título original (VO)</label>
+          <input
+            type="text"
+            placeholder="Título original (VO)"
+            value={movie.originalTitle ?? ''}
+            onChange={(e) => onChange({ ...movie, originalTitle: e.target.value })}
+            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+          />
+        </div>
+
         <div className="grid grid-cols-3 gap-2">
-          <input
-            type="text"
-            placeholder="Director"
-            value={movie.director ?? ''}
-            onChange={(e) => onChange({ ...movie, director: e.target.value })}
-            className="col-span-2 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
-          <input
-            type="number"
-            placeholder="Año"
-            value={movie.year ?? ''}
-            onChange={(e) => onChange({ ...movie, year: e.target.value ? Number(e.target.value) : null })}
-            className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="number"
-            placeholder="Duración (min)"
-            value={movie.durationMin ?? ''}
-            onChange={(e) =>
-              onChange({ ...movie, durationMin: e.target.value ? Number(e.target.value) : null })
-            }
-            className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
-          <input
-            type="text"
-            placeholder="País"
-            value={movie.country ?? ''}
-            onChange={(e) => onChange({ ...movie, country: e.target.value })}
-            className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
-        </div>
-        <input
-          type="text"
-          placeholder="Géneros (separados por comas)"
-          value={Array.isArray(movie.genres) ? movie.genres.join(', ') : (movie.genres ?? '')}
-          onChange={(e) => onChange({ ...movie, genres: e.target.value as unknown as string[] })}
-          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-        />
-        <div className="flex items-center gap-3">
-          <input
-            type="url"
-            placeholder="URL de portada (se cachea en WebP local)"
-            value={movie.coverUrl ?? ''}
-            onChange={(e) => onChange({ ...movie, coverUrl: e.target.value || null })}
-            className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
-          {movie.coverUrl && (
-            <img
-              src={movie.id ? (getCoverSrc('movie', movie.id, movie.coverUrl) ?? movie.coverUrl) : movie.coverUrl}
-              alt="Preview"
-              className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
+          <div className="col-span-2">
+            <label className="block text-xs text-zinc-400 mb-1">Director</label>
+            <input
+              type="text"
+              placeholder="Director"
+              value={movie.director ?? ''}
+              onChange={(e) => onChange({ ...movie, director: e.target.value })}
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
-          )}
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Año</label>
+            <input
+              type="number"
+              placeholder="Año"
+              value={movie.year ?? ''}
+              onChange={(e) => onChange({ ...movie, year: e.target.value ? Number(e.target.value) : null })}
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+          </div>
         </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Duración (min)</label>
+            <input
+              type="number"
+              placeholder="Duración (min)"
+              value={movie.durationMin ?? ''}
+              onChange={(e) =>
+                onChange({ ...movie, durationMin: e.target.value ? Number(e.target.value) : null })
+              }
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">País</label>
+            <input
+              type="text"
+              placeholder="País"
+              value={movie.country ?? ''}
+              onChange={(e) => onChange({ ...movie, country: e.target.value })}
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Géneros (separados por comas)</label>
+          <input
+            type="text"
+            placeholder="Acción, thriller, drama..."
+            value={Array.isArray(movie.genres) ? movie.genres.join(', ') : (movie.genres ?? '')}
+            onChange={(e) => onChange({ ...movie, genres: e.target.value as unknown as string[] })}
+            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Portada (URL, se cachea en WebP local)</label>
+          <div className="flex items-center gap-3">
+            <input
+              type="url"
+              placeholder="https://..."
+              value={movie.coverUrl ?? ''}
+              onChange={(e) => onChange({ ...movie, coverUrl: e.target.value || null })}
+              className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+            {movie.coverUrl && (
+              <img
+                src={movie.id ? (getCoverSrc('movie', movie.id, movie.coverUrl) ?? movie.coverUrl) : movie.coverUrl}
+                alt="Preview"
+                className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
+              />
+            )}
+          </div>
+        </div>
+
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">
             Cancelar
@@ -194,64 +225,87 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({ serie, onChange, o
             <X className="w-5 h-5 text-zinc-400" />
           </button>
         </div>
-        <input
-          type="text"
-          placeholder="Título"
-          value={serie.title ?? ''}
-          onChange={(e) => onChange({ ...serie, title: e.target.value })}
-          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          required
-        />
-        <div className="grid grid-cols-3 gap-2">
-          <input
-            type="number"
-            placeholder="Año inicio"
-            value={serie.startYear ?? ''}
-            onChange={(e) =>
-              onChange({ ...serie, startYear: e.target.value ? Number(e.target.value) : null })
-            }
-            className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
-          <input
-            type="number"
-            placeholder="Temporadas"
-            value={serie.totalSeasons ?? ''}
-            onChange={(e) =>
-              onChange({ ...serie, totalSeasons: e.target.value ? Number(e.target.value) : null })
-            }
-            className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Título</label>
           <input
             type="text"
-            placeholder="Plataforma"
-            value={serie.platform ?? ''}
-            onChange={(e) => onChange({ ...serie, platform: e.target.value })}
-            className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            placeholder="Título"
+            value={serie.title ?? ''}
+            onChange={(e) => onChange({ ...serie, title: e.target.value })}
+            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            required
           />
         </div>
-        <input
-          type="text"
-          placeholder="Géneros (separados por comas)"
-          value={Array.isArray(serie.genres) ? serie.genres.join(', ') : (serie.genres ?? '')}
-          onChange={(e) => onChange({ ...serie, genres: e.target.value as unknown as string[] })}
-          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-        />
-        <div className="flex items-center gap-3">
-          <input
-            type="url"
-            placeholder="URL de portada (se cachea en WebP local)"
-            value={serie.coverUrl ?? ''}
-            onChange={(e) => onChange({ ...serie, coverUrl: e.target.value || null })}
-            className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
-          {serie.coverUrl && (
-            <img
-              src={serie.id ? (getCoverSrc('series', serie.id, serie.coverUrl) ?? serie.coverUrl) : serie.coverUrl}
-              alt="Preview"
-              className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
+
+        <div className="grid grid-cols-3 gap-2">
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Año inicio</label>
+            <input
+              type="number"
+              placeholder="Año inicio"
+              value={serie.startYear ?? ''}
+              onChange={(e) =>
+                onChange({ ...serie, startYear: e.target.value ? Number(e.target.value) : null })
+              }
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
-          )}
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Temporadas</label>
+            <input
+              type="number"
+              placeholder="Temporadas"
+              value={serie.totalSeasons ?? ''}
+              onChange={(e) =>
+                onChange({ ...serie, totalSeasons: e.target.value ? Number(e.target.value) : null })
+              }
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Plataforma</label>
+            <input
+              type="text"
+              placeholder="Netflix, HBO..."
+              value={serie.platform ?? ''}
+              onChange={(e) => onChange({ ...serie, platform: e.target.value })}
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+          </div>
         </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Géneros (separados por comas)</label>
+          <input
+            type="text"
+            placeholder="Ciencia ficción, drama..."
+            value={Array.isArray(serie.genres) ? serie.genres.join(', ') : (serie.genres ?? '')}
+            onChange={(e) => onChange({ ...serie, genres: e.target.value as unknown as string[] })}
+            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Portada (URL, se cachea en WebP local)</label>
+          <div className="flex items-center gap-3">
+            <input
+              type="url"
+              placeholder="https://..."
+              value={serie.coverUrl ?? ''}
+              onChange={(e) => onChange({ ...serie, coverUrl: e.target.value || null })}
+              className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+            {serie.coverUrl && (
+              <img
+                src={serie.id ? (getCoverSrc('series', serie.id, serie.coverUrl) ?? serie.coverUrl) : serie.coverUrl}
+                alt="Preview"
+                className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
+              />
+            )}
+          </div>
+        </div>
+
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">
             Cancelar

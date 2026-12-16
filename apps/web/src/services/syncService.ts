@@ -1,0 +1,225 @@
+import type { SyncMutation } from '@movies-db/shared';
+import { localDb } from '../db/localDb';
+
+const API_URL_STORAGE_KEY = 'cinevault_api_url';
+
+export function getApiBaseUrl(): string {
+  const saved = localStorage.getItem(API_URL_STORAGE_KEY);
+  return saved ? saved.replace(/\/+$/, '') : '';
+}
+
+export function setApiBaseUrl(url: string): void {
+  const cleaned = url.trim().replace(/\/+$/, '');
+  if (!cleaned) {
+    localStorage.removeItem(API_URL_STORAGE_KEY);
+  } else {
+    localStorage.setItem(API_URL_STORAGE_KEY, cleaned);
+  }
+}
+
+function apiUrl(path: string): string {
+  return `${getApiBaseUrl()}${path}`;
+}
+
+export async function checkApiHealth(): Promise<boolean> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(apiUrl('/api/health'), { signal: controller.signal });
+    clearTimeout(timer);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function pushPendingMutations(): Promise<{ pushed: number; remaining: number }> {
+  const queued = await localDb.syncQueue.orderBy('createdAt').toArray();
+  if (queued.length === 0) return { pushed: 0, remaining: 0 };
+
+  const res = await fetch(apiUrl('/api/sync/push'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mutations: queued }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Error al sincronizar (${res.status})`);
+  }
+
+  const data = (await res.json()) as { results: Array<{ id: string; ok: boolean }> };
+  const succeededIds = data.results.filter((r) => r.ok).map((r) => r.id);
+  if (succeededIds.length > 0) {
+    await localDb.syncQueue.bulkDelete(succeededIds);
+  }
+  const remaining = await localDb.syncQueue.count();
+  return { pushed: succeededIds.length, remaining };
+}
+
+export async function syncFromServer(): Promise<{ syncedAt: string; online: boolean }> {
+  try {
+    // Push any local offline edits first
+    await pushPendingMutations();
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const res = await fetch(apiUrl('/api/sync/snapshot'), { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const snap = await res.json();
+    await localDb.transaction(
+      'rw',
+      [
+        localDb.storageMedia,
+        localDb.movies,
+        localDb.series,
+        localDb.movieEntries,
+        localDb.seriesEntries,
+        localDb.watchlistEntries,
+        localDb.wantedItems,
+        localDb.meta,
+      ],
+      async () => {
+        await Promise.all([
+          localDb.storageMedia.clear(),
+          localDb.movies.clear(),
+          localDb.series.clear(),
+          localDb.movieEntries.clear(),
+          localDb.seriesEntries.clear(),
+          localDb.watchlistEntries.clear(),
+          localDb.wantedItems.clear(),
+        ]);
+        await Promise.all([
+          localDb.storageMedia.bulkPut(snap.storageMedia ?? []),
+          localDb.movies.bulkPut(snap.movies ?? []),
+          localDb.series.bulkPut(snap.series ?? []),
+          localDb.movieEntries.bulkPut(snap.movieEntries ?? []),
+          localDb.seriesEntries.bulkPut(snap.seriesEntries ?? []),
+          localDb.watchlistEntries.bulkPut(snap.watchlistEntries ?? []),
+          localDb.wantedItems.bulkPut(snap.wantedItems ?? []),
+          localDb.meta.put({ key: 'lastSyncedAt', value: snap.syncedAt ?? new Date().toISOString() }),
+        ]);
+      },
+    );
+    return { syncedAt: snap.syncedAt, online: true };
+  } catch {
+    const last = await localDb.meta.get('lastSyncedAt');
+    return { syncedAt: last?.value ?? '', online: false };
+  }
+}
+
+type EntityName = SyncMutation['entity'];
+
+const endpointMap: Record<EntityName, string> = {
+  storage_media: '/api/storage',
+  movies: '/api/movies',
+  series: '/api/series',
+  movie_entries: '/api/movie-entries',
+  series_entries: '/api/series-entries',
+  watchlist_entries: '/api/watchlist',
+  wanted_items: '/api/wanted',
+};
+
+function getDexieTable(entity: EntityName) {
+  switch (entity) {
+    case 'storage_media':
+      return localDb.storageMedia;
+    case 'movies':
+      return localDb.movies;
+    case 'series':
+      return localDb.series;
+    case 'movie_entries':
+      return localDb.movieEntries;
+    case 'series_entries':
+      return localDb.seriesEntries;
+    case 'watchlist_entries':
+      return localDb.watchlistEntries;
+    case 'wanted_items':
+      return localDb.wantedItems;
+  }
+}
+
+export async function mutateOfflineFirst<T extends { id: number }>(
+  entity: EntityName,
+  action: 'create' | 'update' | 'delete',
+  opts: { recordId?: number; payload?: Record<string, unknown> },
+): Promise<{ synced: boolean; record?: T }> {
+  const table = getDexieTable(entity) as any;
+  const endpoint = endpointMap[entity];
+
+  try {
+    if (action === 'create' && opts.payload) {
+      const res = await fetch(apiUrl(endpoint), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(opts.payload),
+      });
+      if (!res.ok) throw new Error('API create failed');
+      const created = (await res.json()) as T;
+      await table.put(created);
+      return { synced: true, record: created };
+    }
+    if (action === 'update' && opts.recordId && opts.payload) {
+      const res = await fetch(apiUrl(`${endpoint}/${opts.recordId}`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(opts.payload),
+      });
+      if (!res.ok) throw new Error('API update failed');
+      const updated = (await res.json()) as T;
+      await table.put(updated);
+      return { synced: true, record: updated };
+    }
+    if (action === 'delete' && opts.recordId) {
+      const res = await fetch(apiUrl(`${endpoint}/${opts.recordId}`), {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('API delete failed');
+      await table.delete(opts.recordId);
+      return { synced: true };
+    }
+  } catch {
+    // Offline fallback: apply optimistically in IndexedDB + queue mutation
+    const mutId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    if (action === 'create' && opts.payload) {
+      const tempId = -Math.floor(Date.now() % 1000000000);
+      const localRecord = { id: tempId, ...opts.payload } as T;
+      await table.put(localRecord);
+      await localDb.syncQueue.put({
+        id: mutId,
+        entity,
+        action: 'create',
+        payload: opts.payload,
+        createdAt: new Date().toISOString(),
+      });
+      return { synced: false, record: localRecord };
+    }
+    if (action === 'update' && opts.recordId && opts.payload) {
+      const existing = await table.get(opts.recordId);
+      const updated = { ...(existing ?? { id: opts.recordId }), ...opts.payload } as T;
+      await table.put(updated);
+      await localDb.syncQueue.put({
+        id: mutId,
+        entity,
+        action: 'update',
+        recordId: opts.recordId,
+        payload: opts.payload,
+        createdAt: new Date().toISOString(),
+      });
+      return { synced: false, record: updated };
+    }
+    if (action === 'delete' && opts.recordId) {
+      await table.delete(opts.recordId);
+      await localDb.syncQueue.put({
+        id: mutId,
+        entity,
+        action: 'delete',
+        recordId: opts.recordId,
+        createdAt: new Date().toISOString(),
+      });
+      return { synced: false };
+    }
+  }
+  return { synced: false };
+}

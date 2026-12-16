@@ -1,0 +1,21 @@
+{
+  "name": "movies-db",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Gestor familiar offline-first de colección de películas, series y watch backlog (PWA & API)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "start": "npm --workspace=apps/api run start",
+    "build": "npm --workspace=packages/shared run build && npm --workspace=apps/api run build && npm --workspace=apps/web run build",
+    "db:import": "npm --workspace=apps/api run db:import",
+    "test": "npm --workspace=apps/api run test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

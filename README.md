@@ -22,8 +22,9 @@ Designed to run both on a home PC/server and installed on mobile via **Tailscale
 - **Cover Art & Local WebP Cache (`sharp`)**:
   - Batch initial poster scanner (`npm run db:fetch-covers`) using IMDb / TVmaze to download posters and convert them to **WebP** on disk (`apps/api/data/covers/`), served locally (with `CacheFirst` Workbox caching in the PWA).
   - **Database** and **Collection** cards render a full-card blurred cover background plus a sharp left-side poster; Collection entries prioritize their own specific image (URL or uploaded from mobile gallery) and fall back to the catalog cover.
-- **Offline-First + Tailscale**:
+- **Offline-First + Tailscale + Mobile Back Navigation**:
   - Full snapshot sync via `/api/sync/snapshot` and offline mutation queue (`/api/sync/push`) when reconnecting to the server.
+  - Hash-based routing (`#/coleccion`, `#/backlog`, `#/buscados`, `#/base-de-datos`, `#/opciones`) with sub-tab and drive-inspector history, plus LIFO modal history handling so the mobile Back button closes open forms/lightboxes before navigating back.
   - Configurable in **Options** (API server URL, manual sync, JSON backup export, DB ID display toggle, optional catalog delete toggle, and `vX.Y.Z` version badge).
 
 ---

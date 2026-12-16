@@ -54,6 +54,7 @@ Technical context and conventions for **CineVault** (`movies_db`).
   - `POST /api/covers/upload` & `GET /api/covers/uploaded/:filename`: gallery/file upload, WebP conversion, and disk serving.
 - **Client (`apps/web/src/services/syncService.ts` + `db/localDb.ts`)**:
   - Views read reactively from IndexedDB (`cinevault_offline_db`) via `useLiveQuery`.
+  - Navigation uses hash routing (`apps/web/src/hooks/useHashRoute.ts`) for tabs, sub-tabs, and storage drive inspection; `useModalHistory.ts` pushes a LIFO history state for open modals/lightboxes so the browser/mobile Back button closes the topmost modal first.
   - `mutateOfflineFirst` attempts the API first (using `cinevault_api_url` in `localStorage` or same-origin); on network failure, it applies optimistic updates to Dexie and queues the mutation in `syncQueue` for the next `syncFromServer()`.
   - `vite.config.ts` sets `envDir: '../../'` to share the monorepo root `.env`.
 

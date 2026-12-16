@@ -19,12 +19,10 @@ import { WantedView } from './components/WantedView';
 import { DatabaseView } from './components/DatabaseView';
 import { OptionsView } from './components/OptionsView';
 import { CoverLightboxModal } from './components/CoverLightboxModal';
-
-type MainTab = 'collection' | 'backlog' | 'wanted' | 'database' | 'options';
+import { useHashRoute, type MainTab } from './hooks/useHashRoute';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<MainTab>('collection');
-  const [selectedStorageId, setSelectedStorageId] = useState<number | null>(null);
+  const { activeTab, routeParams, navigate, setQueryParam } = useHashRoute();
   const [isOnline, setIsOnline] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -70,9 +68,17 @@ export function App() {
     return () => window.removeEventListener('online', onOnline);
   }, []);
 
+  const selectedStorageId = (() => {
+    const raw = routeParams.get('storage');
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  })();
+
+  const subParam = routeParams.get('sub') ?? undefined;
+
   function openStorageInspector(storageId: number) {
-    setSelectedStorageId(storageId);
-    setActiveTab('database');
+    navigate('database', { sub: 'storage', storage: String(storageId) });
   }
 
   const navItems: Array<{ id: MainTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -132,10 +138,7 @@ export function App() {
           {navItems.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              onClick={() => {
-                setActiveTab(id);
-                if (id !== 'database') setSelectedStorageId(null);
-              }}
+              onClick={() => navigate(id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition ${
                 activeTab === id
                   ? 'bg-amber-500 text-zinc-950 font-semibold'
@@ -162,6 +165,8 @@ export function App() {
             allowCatalogDelete={allowCatalogDelete}
             showDbIds={showDbIds}
             onZoomCover={(url, title) => setZoomedCover({ url, title })}
+            subTabParam={subParam}
+            onChangeSubTab={(sub) => setQueryParam('sub', sub)}
           />
         )}
         {activeTab === 'backlog' && (
@@ -171,10 +176,18 @@ export function App() {
             watchlist={watchlist}
             showDbIds={showDbIds}
             onZoomCover={(url, title) => setZoomedCover({ url, title })}
+            subTabParam={subParam}
+            onChangeSubTab={(sub) => setQueryParam('sub', sub)}
           />
         )}
         {activeTab === 'wanted' && (
-          <WantedView wantedItems={wantedItems} movies={movies} showDbIds={showDbIds} />
+          <WantedView
+            wantedItems={wantedItems}
+            movies={movies}
+            showDbIds={showDbIds}
+            subTabParam={subParam}
+            onChangeSubTab={(sub) => setQueryParam('sub', sub)}
+          />
         )}
         {activeTab === 'database' && (
           <DatabaseView
@@ -184,10 +197,18 @@ export function App() {
             seriesEntries={seriesEntries}
             storageMedia={storageMedia}
             selectedStorageId={selectedStorageId}
-            onSelectStorage={setSelectedStorageId}
+            onSelectStorage={(id) => {
+              if (id) {
+                navigate('database', { sub: 'storage', storage: String(id) });
+              } else {
+                navigate('database', { sub: 'storage' });
+              }
+            }}
             allowCatalogDelete={allowCatalogDelete}
             showDbIds={showDbIds}
             onZoomCover={(url, title) => setZoomedCover({ url, title })}
+            subTabParam={subParam}
+            onChangeSubTab={(sub) => navigate('database', { sub })}
           />
         )}
         {activeTab === 'options' && (

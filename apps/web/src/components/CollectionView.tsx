@@ -32,6 +32,7 @@ import { CardCoverBackground } from './CardCoverBackground';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useModalHistory } from '../hooks/useModalHistory';
 
 interface Props {
   movies: MovieRow[];
@@ -43,6 +44,8 @@ interface Props {
   allowCatalogDelete?: boolean;
   showDbIds?: boolean;
   onZoomCover?: (url: string, title: string) => void;
+  subTabParam?: string;
+  onChangeSubTab?: (sub: string) => void;
 }
 
 type SubTab = 'movies' | 'series';
@@ -67,8 +70,11 @@ export const CollectionView: React.FC<Props> = ({
   allowCatalogDelete = false,
   showDbIds = false,
   onZoomCover,
+  subTabParam,
+  onChangeSubTab,
 }) => {
-  const [subTab, setSubTab] = useState<SubTab>('movies');
+  const subTab: SubTab = subTabParam === 'series' ? 'series' : 'movies';
+  const setSubTab = (next: SubTab) => onChangeSubTab?.(next);
   const [search, setSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState('');
   const [storageFilter, setStorageFilter] = useState('');
@@ -92,6 +98,8 @@ export const CollectionView: React.FC<Props> = ({
   const [editingCatalogSeries, setEditingCatalogSeries] = useState<Partial<SeriesRow> | null>(null);
 
   useLockBodyScroll(Boolean(editingMovieEntry || editingSeriesEntry));
+  useModalHistory(Boolean(editingMovieEntry), () => setEditingMovieEntry(null));
+  useModalHistory(Boolean(editingSeriesEntry), () => setEditingSeriesEntry(null));
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);

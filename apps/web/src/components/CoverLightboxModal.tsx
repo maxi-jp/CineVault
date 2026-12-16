@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useModalHistory } from '../hooks/useModalHistory';
 
 interface Props {
   url: string;
@@ -10,6 +11,7 @@ interface Props {
 
 export const CoverLightboxModal: React.FC<Props> = ({ url, title, onClose }) => {
   useLockBodyScroll(true);
+  useModalHistory(true, onClose);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

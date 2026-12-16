@@ -4,6 +4,7 @@ import type { MovieRow, SeriesRow } from '../db/localDb';
 import { getCoverSrc, mutateOfflineFirst } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useModalHistory } from '../hooks/useModalHistory';
 
 interface MovieModalProps {
   movie: Partial<MovieRow>;
@@ -20,6 +21,7 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   useLockBodyScroll(true);
+  useModalHistory(true, onClose);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!movie.title?.trim()) return;
@@ -226,6 +228,7 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   useLockBodyScroll(true);
+  useModalHistory(true, onClose);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!serie.title?.trim()) return;

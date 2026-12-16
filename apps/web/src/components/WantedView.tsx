@@ -8,10 +8,20 @@ interface Props {
   wantedItems: WantedItemRow[];
   movies: MovieRow[];
   showDbIds?: boolean;
+  subTabParam?: string;
+  onChangeSubTab?: (sub: string) => void;
 }
 
-export const WantedView: React.FC<Props> = ({ wantedItems, movies, showDbIds = false }) => {
-  const [tab, setTab] = useState<'download' | 'buy' | 'fulfilled'>('download');
+export const WantedView: React.FC<Props> = ({
+  wantedItems,
+  movies,
+  showDbIds = false,
+  subTabParam,
+  onChangeSubTab,
+}) => {
+  const tab: 'download' | 'buy' | 'fulfilled' =
+    subTabParam === 'buy' || subTabParam === 'fulfilled' ? subTabParam : 'download';
+  const setTab = (next: 'download' | 'buy' | 'fulfilled') => onChangeSubTab?.(next);
   const [search, setSearch] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [newNotes, setNewNotes] = useState('');

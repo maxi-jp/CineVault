@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trash2, X } from 'lucide-react';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useModalHistory } from '../hooks/useModalHistory';
 
 interface Props {
   title: string;
@@ -16,6 +17,7 @@ export const ConfirmDeleteModal: React.FC<Props> = ({
   onConfirm,
 }) => {
   useLockBodyScroll(true);
+  useModalHistory(true, onCancel);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">

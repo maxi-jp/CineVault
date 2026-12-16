@@ -26,6 +26,7 @@ import { CardCoverBackground } from './CardCoverBackground';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useModalHistory } from '../hooks/useModalHistory';
 
 interface Props {
   movies: MovieRow[];
@@ -38,6 +39,8 @@ interface Props {
   allowCatalogDelete?: boolean;
   showDbIds?: boolean;
   onZoomCover?: (url: string, title: string) => void;
+  subTabParam?: string;
+  onChangeSubTab?: (sub: string) => void;
 }
 
 type DbTab = 'movies' | 'series' | 'storage';
@@ -53,8 +56,16 @@ export const DatabaseView: React.FC<Props> = ({
   allowCatalogDelete = false,
   showDbIds = false,
   onZoomCover,
+  subTabParam,
+  onChangeSubTab,
 }) => {
-  const [tab, setTab] = useState<DbTab>(selectedStorageId ? 'storage' : 'movies');
+  const tab: DbTab =
+    selectedStorageId !== null || subTabParam === 'storage'
+      ? 'storage'
+      : subTabParam === 'series'
+        ? 'series'
+        : 'movies';
+  const setTab = (next: DbTab) => onChangeSubTab?.(next);
   const [search, setSearch] = useState('');
   const [onlyNeedsEnrichment, setOnlyNeedsEnrichment] = useState(false);
 
@@ -64,10 +75,7 @@ export const DatabaseView: React.FC<Props> = ({
   const [confirmDeleteStorage, setConfirmDeleteStorage] = useState(false);
 
   useLockBodyScroll(Boolean(editingStorage));
-
-  React.useEffect(() => {
-    if (selectedStorageId !== null) setTab('storage');
-  }, [selectedStorageId]);
+  useModalHistory(Boolean(editingStorage), () => setEditingStorage(null));
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);

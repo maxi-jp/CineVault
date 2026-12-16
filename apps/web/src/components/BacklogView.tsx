@@ -22,6 +22,7 @@ import type { MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useModalHistory } from '../hooks/useModalHistory';
 
 interface Props {
   movies: MovieRow[];
@@ -29,6 +30,8 @@ interface Props {
   watchlist: WatchlistEntryRow[];
   showDbIds?: boolean;
   onZoomCover?: (url: string, title: string) => void;
+  subTabParam?: string;
+  onChangeSubTab?: (sub: string) => void;
 }
 
 export const BacklogView: React.FC<Props> = ({
@@ -37,14 +40,21 @@ export const BacklogView: React.FC<Props> = ({
   watchlist,
   showDbIds = false,
   onZoomCover,
+  subTabParam,
+  onChangeSubTab,
 }) => {
-  const [statusTab, setStatusTab] = useState<'to_watch' | 'watching' | 'watched' | 'all'>('to_watch');
+  const statusTab: 'to_watch' | 'watching' | 'watched' | 'all' =
+    subTabParam === 'watching' || subTabParam === 'watched' || subTabParam === 'all'
+      ? subTabParam
+      : 'to_watch';
+  const setStatusTab = (next: 'to_watch' | 'watching' | 'watched' | 'all') => onChangeSubTab?.(next);
   const [typeFilter, setTypeFilter] = useState<'all' | 'movie' | 'series'>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<WatchlistEntryRow> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
   useLockBodyScroll(Boolean(editing));
+  useModalHistory(Boolean(editing), () => setEditing(null));
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);

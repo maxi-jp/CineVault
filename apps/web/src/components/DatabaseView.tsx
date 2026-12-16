@@ -22,6 +22,7 @@ import type {
 } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
+import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 
 interface Props {
   movies: MovieRow[];
@@ -134,58 +135,6 @@ export const DatabaseView: React.FC<Props> = ({
 
     return { movies: mList, series: sList };
   }, [selectedStorageId, movieEntries, seriesEntries, movieMap, seriesMap, search]);
-
-  async function saveMovie(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editingMovie?.title?.trim()) return;
-    const payload = {
-      title: editingMovie.title.trim(),
-      originalTitle: editingMovie.originalTitle || null,
-      director: editingMovie.director || null,
-      year: editingMovie.year ? Number(editingMovie.year) : null,
-      durationMin: editingMovie.durationMin ? Number(editingMovie.durationMin) : null,
-      country: editingMovie.country || null,
-      genres: typeof editingMovie.genres === 'string'
-        ? (editingMovie.genres as string).split(',').map((g) => g.trim()).filter(Boolean)
-        : editingMovie.genres ?? [],
-      watched: Boolean(editingMovie.watched),
-      coverUrl: editingMovie.coverUrl?.trim() || null,
-      needsEnrichment: false,
-      notes: editingMovie.notes || null,
-    };
-    if (editingMovie.id) {
-      await mutateOfflineFirst('movies', 'update', { recordId: editingMovie.id, payload });
-    } else {
-      await mutateOfflineFirst('movies', 'create', { payload });
-    }
-    setEditingMovie(null);
-  }
-
-  async function saveSeries(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editingSeries?.title?.trim()) return;
-    const payload = {
-      title: editingSeries.title.trim(),
-      originalTitle: editingSeries.originalTitle || null,
-      startYear: editingSeries.startYear ? Number(editingSeries.startYear) : null,
-      totalSeasons: editingSeries.totalSeasons ? Number(editingSeries.totalSeasons) : null,
-      platform: editingSeries.platform || null,
-      country: editingSeries.country || null,
-      genres: typeof editingSeries.genres === 'string'
-        ? (editingSeries.genres as string).split(',').map((g) => g.trim()).filter(Boolean)
-        : editingSeries.genres ?? [],
-      watchedStatus: editingSeries.watchedStatus ?? 'no',
-      coverUrl: editingSeries.coverUrl?.trim() || null,
-      needsEnrichment: false,
-      notes: editingSeries.notes || null,
-    };
-    if (editingSeries.id) {
-      await mutateOfflineFirst('series', 'update', { recordId: editingSeries.id, payload });
-    } else {
-      await mutateOfflineFirst('series', 'create', { payload });
-    }
-    setEditingSeries(null);
-  }
 
   async function saveStorage(e: React.FormEvent) {
     e.preventDefault();
@@ -517,158 +466,20 @@ export const DatabaseView: React.FC<Props> = ({
 
       {/* Movie Modal */}
       {editingMovie && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={saveMovie} className="bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-lg p-5 space-y-3 text-sm">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-amber-300">{editingMovie.id ? 'Editar película' : 'Nueva película'}</h3>
-              <button type="button" onClick={() => setEditingMovie(null)}><X className="w-5 h-5 text-zinc-400" /></button>
-            </div>
-            <input
-              type="text"
-              placeholder="Título"
-              value={editingMovie.title ?? ''}
-              onChange={(e) => setEditingMovie({ ...editingMovie, title: e.target.value })}
-              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              required
-            />
-            <input
-              type="text"
-              placeholder="Título original (VO)"
-              value={editingMovie.originalTitle ?? ''}
-              onChange={(e) => setEditingMovie({ ...editingMovie, originalTitle: e.target.value })}
-              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-            />
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="text"
-                placeholder="Director"
-                value={editingMovie.director ?? ''}
-                onChange={(e) => setEditingMovie({ ...editingMovie, director: e.target.value })}
-                className="col-span-2 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-              <input
-                type="number"
-                placeholder="Año"
-                value={editingMovie.year ?? ''}
-                onChange={(e) => setEditingMovie({ ...editingMovie, year: e.target.value ? Number(e.target.value) : null })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                placeholder="Duración (min)"
-                value={editingMovie.durationMin ?? ''}
-                onChange={(e) => setEditingMovie({ ...editingMovie, durationMin: e.target.value ? Number(e.target.value) : null })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-              <input
-                type="text"
-                placeholder="País"
-                value={editingMovie.country ?? ''}
-                onChange={(e) => setEditingMovie({ ...editingMovie, country: e.target.value })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-            </div>
-            <input
-              type="text"
-              placeholder="Géneros (separados por comas)"
-              value={Array.isArray(editingMovie.genres) ? editingMovie.genres.join(', ') : (editingMovie.genres ?? '')}
-              onChange={(e) => setEditingMovie({ ...editingMovie, genres: e.target.value as unknown as string[] })}
-              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-            />
-            <div className="flex items-center gap-3">
-              <input
-                type="url"
-                placeholder="URL de portada (se cachea en WebP local)"
-                value={editingMovie.coverUrl ?? ''}
-                onChange={(e) => setEditingMovie({ ...editingMovie, coverUrl: e.target.value || null })}
-                className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-              {editingMovie.coverUrl && (
-                <img
-                  src={editingMovie.id ? (getCoverSrc('movie', editingMovie.id, editingMovie.coverUrl) ?? editingMovie.coverUrl) : editingMovie.coverUrl}
-                  alt="Preview"
-                  className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
-                />
-              )}
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingMovie(null)} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">Cancelar</button>
-              <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"><Check className="w-4 h-4" />Guardar</button>
-            </div>
-          </form>
-        </div>
+        <MovieEditModal
+          movie={editingMovie}
+          onChange={setEditingMovie}
+          onClose={() => setEditingMovie(null)}
+        />
       )}
 
       {/* Series Modal */}
       {editingSeries && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={saveSeries} className="bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-lg p-5 space-y-3 text-sm">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-amber-300">{editingSeries.id ? 'Editar serie' : 'Nueva serie'}</h3>
-              <button type="button" onClick={() => setEditingSeries(null)}><X className="w-5 h-5 text-zinc-400" /></button>
-            </div>
-            <input
-              type="text"
-              placeholder="Título"
-              value={editingSeries.title ?? ''}
-              onChange={(e) => setEditingSeries({ ...editingSeries, title: e.target.value })}
-              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              required
-            />
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="number"
-                placeholder="Año inicio"
-                value={editingSeries.startYear ?? ''}
-                onChange={(e) => setEditingSeries({ ...editingSeries, startYear: e.target.value ? Number(e.target.value) : null })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-              <input
-                type="number"
-                placeholder="Temporadas"
-                value={editingSeries.totalSeasons ?? ''}
-                onChange={(e) => setEditingSeries({ ...editingSeries, totalSeasons: e.target.value ? Number(e.target.value) : null })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-              <input
-                type="text"
-                placeholder="Plataforma"
-                value={editingSeries.platform ?? ''}
-                onChange={(e) => setEditingSeries({ ...editingSeries, platform: e.target.value })}
-                className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-            </div>
-            <input
-              type="text"
-              placeholder="Géneros (separados por comas)"
-              value={Array.isArray(editingSeries.genres) ? editingSeries.genres.join(', ') : (editingSeries.genres ?? '')}
-              onChange={(e) => setEditingSeries({ ...editingSeries, genres: e.target.value as unknown as string[] })}
-              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-            />
-            <div className="flex items-center gap-3">
-              <input
-                type="url"
-                placeholder="URL de portada (se cachea en WebP local)"
-                value={editingSeries.coverUrl ?? ''}
-                onChange={(e) => setEditingSeries({ ...editingSeries, coverUrl: e.target.value || null })}
-                className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-              />
-              {editingSeries.coverUrl && (
-                <img
-                  src={editingSeries.id ? (getCoverSrc('series', editingSeries.id, editingSeries.coverUrl) ?? editingSeries.coverUrl) : editingSeries.coverUrl}
-                  alt="Preview"
-                  className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
-                />
-              )}
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingSeries(null)} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">Cancelar</button>
-              <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"><Check className="w-4 h-4" />Guardar</button>
-            </div>
-          </form>
-        </div>
+        <SeriesEditModal
+          serie={editingSeries}
+          onChange={setEditingSeries}
+          onClose={() => setEditingSeries(null)}
+        />
       )}
 
       {/* Storage Modal */}

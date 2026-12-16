@@ -12,6 +12,7 @@ import {
   Check,
   Filter,
   Upload,
+  Database,
 } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
@@ -29,6 +30,7 @@ import type {
 import { mutateOfflineFirst, getCoverSrc, uploadCoverFile } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 
 interface Props {
   movies: MovieRow[];
@@ -79,6 +81,8 @@ export const CollectionView: React.FC<Props> = ({
     id: number;
     label: string;
   } | null>(null);
+  const [editingCatalogMovie, setEditingCatalogMovie] = useState<Partial<MovieRow> | null>(null);
+  const [editingCatalogSeries, setEditingCatalogSeries] = useState<Partial<SeriesRow> | null>(null);
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
@@ -465,6 +469,15 @@ export const CollectionView: React.FC<Props> = ({
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
+                  {movie && (
+                    <button
+                      onClick={() => setEditingCatalogMovie(movie)}
+                      className="p-1.5 text-zinc-400 hover:text-sky-300 rounded-md hover:bg-zinc-800/60"
+                      title="Editar ficha en Base de datos"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   <button
                     onClick={() => setEditingMovieEntry(entry)}
                     className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60"
@@ -574,6 +587,15 @@ export const CollectionView: React.FC<Props> = ({
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
+                  {serie && (
+                    <button
+                      onClick={() => setEditingCatalogSeries(serie)}
+                      className="p-1.5 text-zinc-400 hover:text-sky-300 rounded-md hover:bg-zinc-800/60"
+                      title="Editar serie en Base de datos"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   <button
                     onClick={() => setEditingSeriesEntry(entry)}
                     className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60"
@@ -1007,6 +1029,22 @@ export const CollectionView: React.FC<Props> = ({
             await mutateOfflineFirst(confirmDelete.entity, 'delete', { recordId: confirmDelete.id });
             setConfirmDelete(null);
           }}
+        />
+      )}
+
+      {editingCatalogMovie && (
+        <MovieEditModal
+          movie={editingCatalogMovie}
+          onChange={setEditingCatalogMovie}
+          onClose={() => setEditingCatalogMovie(null)}
+        />
+      )}
+
+      {editingCatalogSeries && (
+        <SeriesEditModal
+          serie={editingCatalogSeries}
+          onChange={setEditingCatalogSeries}
+          onClose={() => setEditingCatalogSeries(null)}
         />
       )}
     </div>

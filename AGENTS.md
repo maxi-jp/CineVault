@@ -35,8 +35,8 @@ Este archivo mantiene el contexto técnico y las convenciones del proyecto **Cin
 1. `storage_media`: Soportes físicos y discos duros (`name`, `kind`: `physical_shelf` | `hard_drive` | `other`, `capacity_label`, `notes`).
 2. `movies`: Catálogo de películas (`legacy_id`, `title`, `original_title`, `director`, `year`, `duration_min`, `country`, `genres` JSONB, `watched`, `cover_url`, `filmaffinity_url`, `needs_enrichment`, `notes`).
 3. `series`: Catálogo de series (`legacy_id`, `title`, `original_title`, `start_year`, `total_seasons`, `platform`, `country`, `genres` JSONB, `watched_status`: `no` | `in_progress` | `yes`, `cover_url`, `filmaffinity_url`, `needs_enrichment`, `notes`).
-4. `movie_entries`: Copias de películas en colección (`movie_id` FK, `format`, `storage_id` FK, `digital_format`, `digital_quality`, `edition_notes`, `legacy_notes`, `acquired_at`, `store`, `price`, `owner`).
-5. `series_entries`: Temporadas de series en colección (`series_id` FK, `season_label`, `episode_count`, `format`, `storage_id` FK, `digital_format`, `digital_quality`, `technical_notes`, `acquired_at`, `store`).
+4. `movie_entries`: Copias de películas en colección (`movie_id` FK, `format`, `storage_id` FK, `digital_format`, `digital_quality`, `edition_notes`, `legacy_notes`, `acquired_at`, `store`, `price`, `owner`, `image_url`).
+5. `series_entries`: Temporadas de series en colección (`series_id` FK, `season_label`, `episode_count`, `format`, `storage_id` FK, `digital_format`, `digital_quality`, `technical_notes`, `acquired_at`, `store`, `image_url`).
 6. `watchlist_entries`: Watch backlog (`media_type`: `movie` | `series`, `movie_id`/`series_id` FK, `status`: `to_watch` | `watching` | `watched` | `dropped`, `added_at`, `watched_at`, `watched_date_text`, `rating`, `review`, `last_season`, `last_episode`, `progress_note`, `source_note`, `priority`).
 7. `wanted_items`: Buscados (`media_type`, `movie_id`/`series_id` FK, `title`, `wanted_type`: `download` | `buy`, `fulfilled`, `notes`, `added_at`).
 
@@ -50,6 +50,8 @@ Este archivo mantiene el contexto técnico y las convenciones del proyecto **Cin
   - `POST /api/sync/push` (procesa `mutations` en cola desde clientes offline)
   - CRUD estándar (`GET`, `POST`, `PATCH /:id`, `DELETE /:id`) en `/api/storage`, `/api/movies`, `/api/series`, `/api/movie-entries`, `/api/series-entries`, `/api/watchlist`, `/api/wanted`.
   - `GET /api/storage/:id/items` (devuelve `movieEntries` y `seriesEntries` de un soporte concreto).
+  - `GET /api/covers/:kind/:id` (`movie` | `series` | `movie-entry` | `series-entry`): sirve y cachea portadas en WebP en `apps/api/data/covers/` usando `sharp`.
+  - `POST /api/covers/upload` y `GET /api/covers/uploaded/:filename`: subida desde galería/archivo, conversión a WebP y servicio desde disco.
 - **Cliente (`apps/web/src/services/syncService.ts` + `db/localDb.ts`)**:
   - Todas las vistas leen reactivamente de IndexedDB (`useLiveQuery`).
   - `mutateOfflineFirst` intenta primero contra la API (usando `cinevault_api_url` en `localStorage` o mismo origen); si falla por red, aplica el cambio optimista en Dexie y lo encola en `syncQueue` para enviarlo en el siguiente `syncFromServer()`.
@@ -63,6 +65,7 @@ Este archivo mantiene el contexto técnico y las convenciones del proyecto **Cin
 - Ejecuta toda la carga en una única transacción PGlite.
 - Resuelve títulos del Google Doc mediante normalización + similitud Dice-Sørensen; si no hay coincidencia crea una ficha básica con `needsEnrichment: true` y genera `apps/api/data/import/import-report.json`.
 - Lee `EXTRA_PHYSICAL_STORAGE` del `.env` raíz para clasificar ubicaciones físicas personalizadas.
+- `npm run db:fetch-covers` (`apps/api/src/scripts/fetch-covers.ts`): escanea películas y series sin `cover_url` usando IMDb Suggestion API / TVmaze, guarda la URL y genera el `.webp` local en `apps/api/data/covers/`.
 
 ---
 

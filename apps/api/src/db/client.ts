@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS movie_entries (
   store TEXT,
   price DOUBLE PRECISION,
   owner TEXT,
+  image_url TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -105,6 +106,7 @@ CREATE TABLE IF NOT EXISTS series_entries (
   technical_notes TEXT,
   acquired_at TEXT,
   store TEXT,
+  image_url TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -150,6 +152,9 @@ CREATE INDEX IF NOT EXISTS idx_movie_entries_storage ON movie_entries(storage_id
 CREATE INDEX IF NOT EXISTS idx_series_entries_series ON series_entries(series_id);
 CREATE INDEX IF NOT EXISTS idx_series_entries_storage ON series_entries(storage_id);
 CREATE INDEX IF NOT EXISTS idx_watchlist_status ON watchlist_entries(status);
+
+ALTER TABLE movie_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE series_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
 `;
 
 export async function initDatabase(opts?: { inMemory?: boolean; pgliteDir?: string }): Promise<AppDatabase> {

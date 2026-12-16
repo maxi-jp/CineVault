@@ -20,13 +20,22 @@ import {
   watchlistEntries,
   wantedItems,
 } from '../db/schema.js';
+import { cacheRemoteCoverToDisk, type CoverKind } from './covers.js';
 
 function registerEntityRoutes(
   app: FastifyInstance,
   basePath: string,
   table: any,
   schema: ZodTypeAny,
+  coverKind?: CoverKind,
 ) {
+  const triggerCoverCache = (record: any) => {
+    if (!coverKind || !record?.id) return;
+    const url = coverKind === 'movie' || coverKind === 'series' ? record.coverUrl : record.imageUrl;
+    if (typeof url === 'string' && url.trim() && !url.startsWith('/api/')) {
+      void cacheRemoteCoverToDisk(coverKind, record.id, url);
+    }
+  };
   app.get(basePath, async () => {
     const db = getDb();
     return db.select().from(table);
@@ -44,6 +53,7 @@ function registerEntityRoutes(
       .returning()) as unknown[];
     const created = rows[0];
     bumpDataVersion();
+    triggerCoverCache(created);
     return reply.status(201).send(created);
   });
 
@@ -68,6 +78,7 @@ function registerEntityRoutes(
       return reply.status(404).send({ error: 'No encontrado' });
     }
     bumpDataVersion();
+    triggerCoverCache(updated);
     return updated;
   });
 
@@ -89,10 +100,10 @@ function registerEntityRoutes(
 
 export async function crudRoutes(app: FastifyInstance): Promise<void> {
   registerEntityRoutes(app, '/api/storage', storageMedia, StorageMediaInputSchema);
-  registerEntityRoutes(app, '/api/movies', movies, MovieInputSchema);
-  registerEntityRoutes(app, '/api/series', series, SeriesInputSchema);
-  registerEntityRoutes(app, '/api/movie-entries', movieEntries, MovieEntryInputSchema);
-  registerEntityRoutes(app, '/api/series-entries', seriesEntries, SeriesEntryInputSchema);
+  registerEntityRoutes(app, '/api/movies', movies, MovieInputSchema, 'movie');
+  registerEntityRoutes(app, '/api/series', series, SeriesInputSchema, 'series');
+  registerEntityRoutes(app, '/api/movie-entries', movieEntries, MovieEntryInputSchema, 'movie-entry');
+  registerEntityRoutes(app, '/api/series-entries', seriesEntries, SeriesEntryInputSchema, 'series-entry');
   registerEntityRoutes(app, '/api/watchlist', watchlistEntries, WatchlistEntryInputSchema);
   registerEntityRoutes(app, '/api/wanted', wantedItems, WantedItemInputSchema);
 

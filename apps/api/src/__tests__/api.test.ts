@@ -102,4 +102,27 @@ describe('CineVault API integration', () => {
     expect(pushRes.statusCode).toBe(200);
     expect(pushRes.json().results[0].ok).toBe(true);
   });
+
+  it('uploads and serves a WebP cover image', async () => {
+    const sharp = (await import('sharp')).default;
+    const pngBuf = await sharp({
+      create: { width: 120, height: 180, channels: 3, background: { r: 212, g: 160, b: 69 } },
+    })
+      .png()
+      .toBuffer();
+    const dataUrl = `data:image/png;base64,${pngBuf.toString('base64')}`;
+
+    const upRes = await app.inject({
+      method: 'POST',
+      url: '/api/covers/upload',
+      payload: { imageData: dataUrl },
+    });
+    expect(upRes.statusCode).toBe(200);
+    const { url } = upRes.json();
+    expect(url).toMatch(/^\/api\/covers\/uploaded\/uploaded-[a-f0-9]{16}\.webp$/);
+
+    const getRes = await app.inject({ method: 'GET', url });
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.headers['content-type']).toBe('image/webp');
+  });
 });

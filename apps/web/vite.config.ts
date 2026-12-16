@@ -38,6 +38,17 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         runtimeCaching: [
           {
+            urlPattern: /\/api\/covers\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'cinevault-covers-webp',
+              expiration: {
+                maxEntries: 2500,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+          {
             urlPattern: /\/api\/.*/i,
             handler: 'NetworkOnly',
           },

@@ -21,6 +21,44 @@ function apiUrl(path: string): string {
   return `${getApiBaseUrl()}${path}`;
 }
 
+export function getCoverSrc(
+  kind: 'movie' | 'series' | 'movie-entry' | 'series-entry',
+  id: number,
+  url?: string | null,
+): string | null {
+  const clean = url?.trim();
+  if (!clean) return null;
+  if (clean.startsWith('/api/covers/uploaded/')) {
+    return apiUrl(clean);
+  }
+  if (clean.startsWith('data:')) return clean;
+  if (id > 0) {
+    return apiUrl(`/api/covers/${kind}/${id}?u=${encodeURIComponent(clean)}`);
+  }
+  return clean;
+}
+
+export async function uploadCoverFile(file: File): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+    reader.readAsDataURL(file);
+  });
+
+  const res = await fetch(apiUrl('/api/covers/upload'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageData: dataUrl }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? `Error al subir imagen (${res.status})`);
+  }
+  const data = (await res.json()) as { url: string };
+  return data.url;
+}
+
 export async function checkApiHealth(): Promise<boolean> {
   try {
     const controller = new AbortController();

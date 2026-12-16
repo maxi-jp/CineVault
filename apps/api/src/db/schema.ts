@@ -73,6 +73,7 @@ export const movieEntries = pgTable('movie_entries', {
   store: text('store'),
   price: doublePrecision('price'),
   owner: text('owner'),
+  imageUrl: text('image_url'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
@@ -92,6 +93,7 @@ export const seriesEntries = pgTable('series_entries', {
   technicalNotes: text('technical_notes'),
   acquiredAt: text('acquired_at'),
   store: text('store'),
+  imageUrl: text('image_url'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });

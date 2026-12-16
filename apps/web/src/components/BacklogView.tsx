@@ -19,7 +19,7 @@ import {
   type WatchlistStatus,
 } from '@movies-db/shared';
 import type { MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
-import { mutateOfflineFirst } from '../services/syncService';
+import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 
 interface Props {
   movies: MovieRow[];
@@ -211,14 +211,27 @@ export const BacklogView: React.FC<Props> = ({ movies, series, watchlist }) => {
           const subtitle = movie
             ? [movie.director, movie.year].filter(Boolean).join(' · ')
             : [serie?.startYear, serie?.platform].filter(Boolean).join(' · ');
+          const thumb = movie
+            ? getCoverSrc('movie', movie.id, movie.coverUrl)
+            : serie
+              ? getCoverSrc('series', serie.id, serie.coverUrl)
+              : null;
 
           return (
             <div
               key={w.id}
               className="bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 flex flex-col justify-between gap-2.5 transition"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+              <div className="flex items-start justify-between gap-2.5">
+                {thumb && (
+                  <img
+                    src={thumb}
+                    alt={title}
+                    loading="lazy"
+                    className="w-11 h-16 object-cover rounded-md border border-[#232938] shrink-0 bg-[#0b0d12]"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     {w.mediaType === 'movie' ? (
                       <Film className="w-3.5 h-3.5 text-amber-400 shrink-0" />

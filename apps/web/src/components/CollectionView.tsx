@@ -11,6 +11,7 @@ import {
   X,
   Check,
   Filter,
+  Upload,
 } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
@@ -25,7 +26,8 @@ import type {
   SeriesEntryRow,
   StorageMediaRow,
 } from '../db/localDb';
-import { mutateOfflineFirst } from '../services/syncService';
+import { mutateOfflineFirst, getCoverSrc, uploadCoverFile } from '../services/syncService';
+import { CardCoverBackground } from './CardCoverBackground';
 
 interface Props {
   movies: MovieRow[];
@@ -69,6 +71,8 @@ export const CollectionView: React.FC<Props> = ({
   // Modal state for adding/editing movie entry
   const [editingMovieEntry, setEditingMovieEntry] = useState<Partial<MovieEntryRow> | null>(null);
   const [editingSeriesEntry, setEditingSeriesEntry] = useState<Partial<SeriesEntryRow> | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
@@ -236,6 +240,7 @@ export const CollectionView: React.FC<Props> = ({
         ? Number(editingMovieEntry.price)
         : null,
       owner: editingMovieEntry.owner || null,
+      imageUrl: editingMovieEntry.imageUrl?.trim() || null,
     };
     if (editingMovieEntry.id) {
       await mutateOfflineFirst('movie_entries', 'update', { recordId: editingMovieEntry.id, payload });
@@ -259,6 +264,7 @@ export const CollectionView: React.FC<Props> = ({
       technicalNotes: editingSeriesEntry.technicalNotes || null,
       acquiredAt: editingSeriesEntry.acquiredAt || null,
       store: editingSeriesEntry.store || null,
+      imageUrl: editingSeriesEntry.imageUrl?.trim() || null,
     };
     if (editingSeriesEntry.id) {
       await mutateOfflineFirst('series_entries', 'update', { recordId: editingSeriesEntry.id, payload });
@@ -421,13 +427,30 @@ export const CollectionView: React.FC<Props> = ({
       {/* List */}
       {subTab === 'movies' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {filteredMovies.slice(0, 150).map(({ entry, movie, storage }) => (
+          {filteredMovies.slice(0, 150).map(({ entry, movie, storage }) => {
+            const thumb =
+              getCoverSrc('movie-entry', entry.id, entry.imageUrl) ??
+              (movie ? getCoverSrc('movie', movie.id, movie.coverUrl) : null);
+            return (
             <div
               key={entry.id}
-              className="bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 flex flex-col justify-between gap-2.5 transition"
+              className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
+              <CardCoverBackground src={thumb} />
+              <div className="relative z-10 flex items-stretch gap-3.5 h-full">
+                {thumb && (
+                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                    <img
+                      src={thumb}
+                      alt={movie?.title ?? ''}
+                      loading="lazy"
+                      className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
+                    />
+                  </div>
+                )}
+              <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h3 className="font-semibold text-zinc-100 truncate">{movie?.title}</h3>
                   <p className="text-xs text-zinc-400 truncate">
                     {[movie?.director, movie?.year, movie?.durationMin ? `${movie.durationMin} min` : null]
@@ -492,18 +515,38 @@ export const CollectionView: React.FC<Props> = ({
                   {entry.price != null && <span>{entry.price.toFixed(2)} €</span>}
                 </div>
               )}
+              </div>
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {filteredSeries.slice(0, 150).map(({ entry, serie, storage }) => (
+          {filteredSeries.slice(0, 150).map(({ entry, serie, storage }) => {
+            const thumb =
+              getCoverSrc('series-entry', entry.id, entry.imageUrl) ??
+              (serie ? getCoverSrc('series', serie.id, serie.coverUrl) : null);
+            return (
             <div
               key={entry.id}
-              className="bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 flex flex-col justify-between gap-2.5 transition"
+              className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
+              <CardCoverBackground src={thumb} />
+              <div className="relative z-10 flex items-stretch gap-3.5 h-full">
+                {thumb && (
+                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                    <img
+                      src={thumb}
+                      alt={serie?.title ?? ''}
+                      loading="lazy"
+                      className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
+                    />
+                  </div>
+                )}
+              <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h3 className="font-semibold text-zinc-100 truncate">
                     {serie?.title}{' '}
                     <span className="text-amber-400 font-medium text-sm">· T{entry.seasonLabel}</span>
@@ -563,8 +606,11 @@ export const CollectionView: React.FC<Props> = ({
                   </span>
                 )}
               </div>
+              </div>
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -713,6 +759,44 @@ export const CollectionView: React.FC<Props> = ({
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                 />
               </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Imagen específica de la copia (URL o galería)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={editingMovieEntry.imageUrl ?? ''}
+                    onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, imageUrl: e.target.value || null })}
+                    placeholder="https://... o sube desde galería"
+                    className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0b0d12] border border-[#2a3142] text-zinc-200 hover:border-amber-500/50 cursor-pointer shrink-0">
+                    <Upload className="w-4 h-4 text-amber-400" />
+                    <span className="text-xs">{uploadingImage ? 'Subiendo...' : 'Galería'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingImage}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadError('');
+                        setUploadingImage(true);
+                        try {
+                          const url = await uploadCoverFile(file);
+                          setEditingMovieEntry({ ...editingMovieEntry, imageUrl: url });
+                        } catch (err) {
+                          setUploadError(err instanceof Error ? err.message : 'Error al subir imagen');
+                        } finally {
+                          setUploadingImage(false);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+                {uploadError && <p className="text-xs text-rose-400 mt-1">{uploadError}</p>}
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -836,6 +920,44 @@ export const CollectionView: React.FC<Props> = ({
                   placeholder="Ej. 10bits HDR10, Dolby Vision..."
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Imagen específica de la temporada (URL o galería)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={editingSeriesEntry.imageUrl ?? ''}
+                    onChange={(e) => setEditingSeriesEntry({ ...editingSeriesEntry, imageUrl: e.target.value || null })}
+                    placeholder="https://... o sube desde galería"
+                    className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0b0d12] border border-[#2a3142] text-zinc-200 hover:border-amber-500/50 cursor-pointer shrink-0">
+                    <Upload className="w-4 h-4 text-amber-400" />
+                    <span className="text-xs">{uploadingImage ? 'Subiendo...' : 'Galería'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingImage}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadError('');
+                        setUploadingImage(true);
+                        try {
+                          const url = await uploadCoverFile(file);
+                          setEditingSeriesEntry({ ...editingSeriesEntry, imageUrl: url });
+                        } catch (err) {
+                          setUploadError(err instanceof Error ? err.message : 'Error al subir imagen');
+                        } finally {
+                          setUploadingImage(false);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+                {uploadError && <p className="text-xs text-rose-400 mt-1">{uploadError}</p>}
               </div>
             </div>
 

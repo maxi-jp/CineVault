@@ -116,6 +116,7 @@ export const MovieEntryInputSchema = z.object({
   store: z.string().max(150).nullable().optional(),
   price: z.number().nonnegative().nullable().optional(),
   owner: z.string().max(80).nullable().optional(),
+  imageUrl: z.string().max(1000).nullable().optional(),
 });
 export type MovieEntryInput = z.infer<typeof MovieEntryInputSchema>;
 
@@ -131,6 +132,7 @@ export const SeriesEntryInputSchema = z.object({
   technicalNotes: z.string().max(500).nullable().optional(),
   acquiredAt: z.string().max(40).nullable().optional(),
   store: z.string().max(150).nullable().optional(),
+  imageUrl: z.string().max(1000).nullable().optional(),
 });
 export type SeriesEntryInput = z.infer<typeof SeriesEntryInputSchema>;
 

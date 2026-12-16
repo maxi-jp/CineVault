@@ -20,7 +20,8 @@ import type {
   SeriesEntryRow,
   StorageMediaRow,
 } from '../db/localDb';
-import { mutateOfflineFirst } from '../services/syncService';
+import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
+import { CardCoverBackground } from './CardCoverBackground';
 
 interface Props {
   movies: MovieRow[];
@@ -148,6 +149,7 @@ export const DatabaseView: React.FC<Props> = ({
         ? (editingMovie.genres as string).split(',').map((g) => g.trim()).filter(Boolean)
         : editingMovie.genres ?? [],
       watched: Boolean(editingMovie.watched),
+      coverUrl: editingMovie.coverUrl?.trim() || null,
       needsEnrichment: false,
       notes: editingMovie.notes || null,
     };
@@ -173,6 +175,7 @@ export const DatabaseView: React.FC<Props> = ({
         ? (editingSeries.genres as string).split(',').map((g) => g.trim()).filter(Boolean)
         : editingSeries.genres ?? [],
       watchedStatus: editingSeries.watchedStatus ?? 'no',
+      coverUrl: editingSeries.coverUrl?.trim() || null,
       needsEnrichment: false,
       notes: editingSeries.notes || null,
     };
@@ -285,12 +288,26 @@ export const DatabaseView: React.FC<Props> = ({
       {/* Movies Catalog */}
       {tab === 'movies' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          {filteredMovies.slice(0, 150).map((m) => (
+          {filteredMovies.slice(0, 150).map((m) => {
+            const thumb = getCoverSrc('movie', m.id, m.coverUrl);
+            return (
             <div
               key={m.id}
-              className="bg-[#131720] border border-[#232938] rounded-xl p-3.5 flex items-start justify-between gap-2"
+              className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
-              <div className="min-w-0 space-y-1">
+              <CardCoverBackground src={thumb} />
+              <div className="relative z-10 flex items-stretch justify-between gap-3.5">
+                {thumb && (
+                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                    <img
+                      src={thumb}
+                      alt={m.title}
+                      loading="lazy"
+                      className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
+                    />
+                  </div>
+                )}
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{m.title}</h3>
                   {m.needsEnrichment && (
@@ -321,20 +338,36 @@ export const DatabaseView: React.FC<Props> = ({
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* Series Catalog */}
       {tab === 'series' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          {filteredSeries.slice(0, 150).map((s) => (
+          {filteredSeries.slice(0, 150).map((s) => {
+            const thumb = getCoverSrc('series', s.id, s.coverUrl);
+            return (
             <div
               key={s.id}
-              className="bg-[#131720] border border-[#232938] rounded-xl p-3.5 flex items-start justify-between gap-2"
+              className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
-              <div className="min-w-0 space-y-1">
+              <CardCoverBackground src={thumb} />
+              <div className="relative z-10 flex items-stretch justify-between gap-3.5">
+                {thumb && (
+                  <div className="w-16 sm:w-20 shrink-0 flex items-center justify-center">
+                    <img
+                      src={thumb}
+                      alt={s.title}
+                      loading="lazy"
+                      className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
+                    />
+                  </div>
+                )}
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{s.title}</h3>
                   {s.needsEnrichment && (
@@ -365,8 +398,10 @@ export const DatabaseView: React.FC<Props> = ({
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -542,6 +577,22 @@ export const DatabaseView: React.FC<Props> = ({
               onChange={(e) => setEditingMovie({ ...editingMovie, genres: e.target.value as unknown as string[] })}
               className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
+            <div className="flex items-center gap-3">
+              <input
+                type="url"
+                placeholder="URL de portada (se cachea en WebP local)"
+                value={editingMovie.coverUrl ?? ''}
+                onChange={(e) => setEditingMovie({ ...editingMovie, coverUrl: e.target.value || null })}
+                className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+              />
+              {editingMovie.coverUrl && (
+                <img
+                  src={editingMovie.id ? (getCoverSrc('movie', editingMovie.id, editingMovie.coverUrl) ?? editingMovie.coverUrl) : editingMovie.coverUrl}
+                  alt="Preview"
+                  className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
+                />
+              )}
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditingMovie(null)} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">Cancelar</button>
               <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"><Check className="w-4 h-4" />Guardar</button>
@@ -596,6 +647,22 @@ export const DatabaseView: React.FC<Props> = ({
               onChange={(e) => setEditingSeries({ ...editingSeries, genres: e.target.value as unknown as string[] })}
               className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
+            <div className="flex items-center gap-3">
+              <input
+                type="url"
+                placeholder="URL de portada (se cachea en WebP local)"
+                value={editingSeries.coverUrl ?? ''}
+                onChange={(e) => setEditingSeries({ ...editingSeries, coverUrl: e.target.value || null })}
+                className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+              />
+              {editingSeries.coverUrl && (
+                <img
+                  src={editingSeries.id ? (getCoverSrc('series', editingSeries.id, editingSeries.coverUrl) ?? editingSeries.coverUrl) : editingSeries.coverUrl}
+                  alt="Preview"
+                  className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
+                />
+              )}
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditingSeries(null)} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">Cancelar</button>
               <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"><Check className="w-4 h-4" />Guardar</button>

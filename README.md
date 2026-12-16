@@ -19,6 +19,9 @@ Diseñada para funcionar tanto en ordenador en red local como instalada en el m�
 - **Base de datos y Soportes / Discos**:
   - Catálogo completo de **Películas** y **Series** (compatible con datos importados de FilmAffinity) y marcador de *fichas por completar*.
   - Vista dedicada de **Soportes y Discos**: al seleccionar cualquier disco duro o estantería se listan todas las películas y temporadas almacenadas en él.
+- **Portadas y caché local WebP (`sharp`)**:
+  - Escaneo inicial automático (`npm run db:fetch-covers`) mediante IMDb / TVmaze para descargar pósters y convertirlos a **WebP** en disco (`apps/api/data/covers/`), sirviéndolos siempre desde local (con caché `CacheFirst` en la PWA).
+  - Tarjetas en **Base de datos** y **Colección** con la carátula difuminada en el lado derecho; en Colección se prioriza la imagen específica de la copia (URL o subida desde la galería del móvil) y, si no tiene, la de la ficha de catálogo.
 - **Offline-first + Tailscale**:
   - Sincronización completa mediante `/api/sync/snapshot` y cola de mutaciones offline (`/api/sync/push`) cuando se recupera la conexión con el servidor.
   - Configurable desde **Opciones** (URL del servidor API, sincronización manual, copia de seguridad en JSON y control de versión `vX.Y.Z`).

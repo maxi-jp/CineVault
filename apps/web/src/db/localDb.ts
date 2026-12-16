@@ -57,6 +57,7 @@ export interface MovieEntryRow {
   store?: string | null;
   price?: number | null;
   owner?: string | null;
+  imageUrl?: string | null;
 }
 
 export interface SeriesEntryRow {
@@ -72,6 +73,7 @@ export interface SeriesEntryRow {
   technicalNotes?: string | null;
   acquiredAt?: string | null;
   store?: string | null;
+  imageUrl?: string | null;
 }
 
 export interface WatchlistEntryRow {

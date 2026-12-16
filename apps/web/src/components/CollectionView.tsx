@@ -39,6 +39,7 @@ interface Props {
   seriesEntries: SeriesEntryRow[];
   storageMedia: StorageMediaRow[];
   onSelectStorage: (storageId: number) => void;
+  allowCatalogDelete?: boolean;
 }
 
 type SubTab = 'movies' | 'series';
@@ -60,6 +61,7 @@ export const CollectionView: React.FC<Props> = ({
   seriesEntries,
   storageMedia,
   onSelectStorage,
+  allowCatalogDelete = false,
 }) => {
   const [subTab, setSubTab] = useState<SubTab>('movies');
   const [search, setSearch] = useState('');
@@ -1035,6 +1037,7 @@ export const CollectionView: React.FC<Props> = ({
       {editingCatalogMovie && (
         <MovieEditModal
           movie={editingCatalogMovie}
+          allowDelete={allowCatalogDelete}
           onChange={setEditingCatalogMovie}
           onClose={() => setEditingCatalogMovie(null)}
         />
@@ -1043,6 +1046,7 @@ export const CollectionView: React.FC<Props> = ({
       {editingCatalogSeries && (
         <SeriesEditModal
           serie={editingCatalogSeries}
+          allowDelete={allowCatalogDelete}
           onChange={setEditingCatalogSeries}
           onClose={() => setEditingCatalogSeries(null)}
         />

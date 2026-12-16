@@ -7,6 +7,8 @@ interface Props {
   isOnline: boolean;
   lastSyncedAt: string;
   pendingCount: number;
+  allowCatalogDelete: boolean;
+  onToggleCatalogDelete: (val: boolean) => void;
   onSyncNow: () => Promise<void>;
   stats: {
     movies: number;
@@ -23,6 +25,8 @@ export const OptionsView: React.FC<Props> = ({
   isOnline,
   lastSyncedAt,
   pendingCount,
+  allowCatalogDelete,
+  onToggleCatalogDelete,
   onSyncNow,
   stats,
 }) => {
@@ -166,6 +170,24 @@ export const OptionsView: React.FC<Props> = ({
           <Download className="w-4 h-4" />
           Exportar copia de seguridad (JSON)
         </button>
+      </div>
+
+      <div className="bg-[#131720] border border-[#232938] rounded-xl p-4 space-y-2">
+        <h3 className="font-semibold text-zinc-100">Preferencias de edición</h3>
+        <label className="flex items-start gap-2.5 text-sm text-zinc-200 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={allowCatalogDelete}
+            onChange={(e) => onToggleCatalogDelete(e.target.checked)}
+            className="mt-0.5 rounded border-zinc-600 bg-[#0b0d12] text-amber-500"
+          />
+          <span>
+            Habilitar borrado de elementos en la Base de datos
+            <span className="block text-xs text-zinc-400">
+              Muestra el botón de eliminar dentro del formulario de edición de películas, series y soportes (siempre con confirmación previa).
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="bg-[#131720] border border-[#232938] rounded-xl p-4 flex items-center justify-between text-xs text-zinc-400">

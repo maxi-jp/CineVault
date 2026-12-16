@@ -11,6 +11,7 @@ import {
   Check,
   ArrowLeft,
   Archive,
+  Trash2,
 } from 'lucide-react';
 import { STORAGE_KIND_OPTIONS, type StorageKind } from '@movies-db/shared';
 import type {
@@ -23,6 +24,7 @@ import type {
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface Props {
   movies: MovieRow[];
@@ -32,6 +34,7 @@ interface Props {
   storageMedia: StorageMediaRow[];
   selectedStorageId: number | null;
   onSelectStorage: (id: number | null) => void;
+  allowCatalogDelete?: boolean;
 }
 
 type DbTab = 'movies' | 'series' | 'storage';
@@ -44,6 +47,7 @@ export const DatabaseView: React.FC<Props> = ({
   storageMedia,
   selectedStorageId,
   onSelectStorage,
+  allowCatalogDelete = false,
 }) => {
   const [tab, setTab] = useState<DbTab>(selectedStorageId ? 'storage' : 'movies');
   const [search, setSearch] = useState('');
@@ -52,6 +56,7 @@ export const DatabaseView: React.FC<Props> = ({
   const [editingMovie, setEditingMovie] = useState<Partial<MovieRow> | null>(null);
   const [editingSeries, setEditingSeries] = useState<Partial<SeriesRow> | null>(null);
   const [editingStorage, setEditingStorage] = useState<Partial<StorageMediaRow> | null>(null);
+  const [confirmDeleteStorage, setConfirmDeleteStorage] = useState(false);
 
   React.useEffect(() => {
     if (selectedStorageId !== null) setTab('storage');
@@ -468,6 +473,7 @@ export const DatabaseView: React.FC<Props> = ({
       {editingMovie && (
         <MovieEditModal
           movie={editingMovie}
+          allowDelete={allowCatalogDelete}
           onChange={setEditingMovie}
           onClose={() => setEditingMovie(null)}
         />
@@ -477,6 +483,7 @@ export const DatabaseView: React.FC<Props> = ({
       {editingSeries && (
         <SeriesEditModal
           serie={editingSeries}
+          allowDelete={allowCatalogDelete}
           onChange={setEditingSeries}
           onClose={() => setEditingSeries(null)}
         />
@@ -527,12 +534,39 @@ export const DatabaseView: React.FC<Props> = ({
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingStorage(null)} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">Cancelar</button>
-              <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"><Check className="w-4 h-4" />Guardar</button>
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <div>
+                {allowCatalogDelete && editingStorage.id && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteStorage(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Eliminar
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setEditingStorage(null)} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">Cancelar</button>
+                <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"><Check className="w-4 h-4" />Guardar</button>
+              </div>
             </div>
           </form>
         </div>
+      )}
+
+      {confirmDeleteStorage && editingStorage?.id && (
+        <ConfirmDeleteModal
+          title={editingStorage.name ?? 'este soporte'}
+          onCancel={() => setConfirmDeleteStorage(false)}
+          onConfirm={async () => {
+            await mutateOfflineFirst('storage_media', 'delete', { recordId: editingStorage.id! });
+            setConfirmDeleteStorage(false);
+            setEditingStorage(null);
+            onSelectStorage(null);
+          }}
+        />
       )}
     </div>
   );

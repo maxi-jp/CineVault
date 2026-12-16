@@ -1,15 +1,23 @@
-import React from 'react';
-import { Check, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Trash2, X } from 'lucide-react';
 import type { MovieRow, SeriesRow } from '../db/localDb';
 import { getCoverSrc, mutateOfflineFirst } from '../services/syncService';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface MovieModalProps {
   movie: Partial<MovieRow>;
+  allowDelete?: boolean;
   onChange: (next: Partial<MovieRow>) => void;
   onClose: () => void;
 }
 
-export const MovieEditModal: React.FC<MovieModalProps> = ({ movie, onChange, onClose }) => {
+export const MovieEditModal: React.FC<MovieModalProps> = ({
+  movie,
+  allowDelete = false,
+  onChange,
+  onClose,
+}) => {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!movie.title?.trim()) return;
@@ -157,30 +165,64 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({ movie, onChange, onC
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"
-          >
-            <Check className="w-4 h-4" />
-            Guardar
-          </button>
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <div>
+            {allowDelete && movie.id && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25"
+              >
+                <Trash2 className="w-4 h-4" />
+                Eliminar
+              </button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"
+            >
+              <Check className="w-4 h-4" />
+              Guardar
+            </button>
+          </div>
         </div>
       </form>
+
+      {confirmDelete && movie.id && (
+        <ConfirmDeleteModal
+          title={movie.title ?? 'esta película'}
+          description="Se eliminará también de tu colección y backlog vinculados. Esta acción no se puede deshacer."
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            await mutateOfflineFirst('movies', 'delete', { recordId: movie.id! });
+            setConfirmDelete(false);
+            onClose();
+          }}
+        />
+      )}
     </div>
   );
 };
 
 interface SeriesModalProps {
   serie: Partial<SeriesRow>;
+  allowDelete?: boolean;
   onChange: (next: Partial<SeriesRow>) => void;
   onClose: () => void;
 }
 
-export const SeriesEditModal: React.FC<SeriesModalProps> = ({ serie, onChange, onClose }) => {
+export const SeriesEditModal: React.FC<SeriesModalProps> = ({
+  serie,
+  allowDelete = false,
+  onChange,
+  onClose,
+}) => {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!serie.title?.trim()) return;
@@ -306,19 +348,46 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({ serie, onChange, o
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"
-          >
-            <Check className="w-4 h-4" />
-            Guardar
-          </button>
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <div>
+            {allowDelete && serie.id && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25"
+              >
+                <Trash2 className="w-4 h-4" />
+                Eliminar
+              </button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold"
+            >
+              <Check className="w-4 h-4" />
+              Guardar
+            </button>
+          </div>
         </div>
       </form>
+
+      {confirmDelete && serie.id && (
+        <ConfirmDeleteModal
+          title={serie.title ?? 'esta serie'}
+          description="Se eliminará también de tu colección y backlog vinculados. Esta acción no se puede deshacer."
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            await mutateOfflineFirst('series', 'delete', { recordId: serie.id! });
+            setConfirmDelete(false);
+            onClose();
+          }}
+        />
+      )}
     </div>
   );
 };

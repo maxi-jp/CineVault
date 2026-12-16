@@ -27,6 +27,14 @@ export function App() {
   const [isOnline, setIsOnline] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState('');
   const [syncing, setSyncing] = useState(false);
+  const [allowCatalogDelete, setAllowCatalogDelete] = useState(
+    () => localStorage.getItem('cinevault_allow_catalog_delete') === 'true',
+  );
+
+  function handleToggleCatalogDelete(val: boolean) {
+    setAllowCatalogDelete(val);
+    localStorage.setItem('cinevault_allow_catalog_delete', String(val));
+  }
 
   const movies = useLiveQuery(() => localDb.movies.toArray(), [], []);
   const series = useLiveQuery(() => localDb.series.toArray(), [], []);
@@ -141,6 +149,7 @@ export function App() {
             seriesEntries={seriesEntries}
             storageMedia={storageMedia}
             onSelectStorage={openStorageInspector}
+            allowCatalogDelete={allowCatalogDelete}
           />
         )}
         {activeTab === 'backlog' && (
@@ -156,6 +165,7 @@ export function App() {
             storageMedia={storageMedia}
             selectedStorageId={selectedStorageId}
             onSelectStorage={setSelectedStorageId}
+            allowCatalogDelete={allowCatalogDelete}
           />
         )}
         {activeTab === 'options' && (
@@ -163,6 +173,8 @@ export function App() {
             isOnline={isOnline}
             lastSyncedAt={lastSyncedAt}
             pendingCount={pendingCount}
+            allowCatalogDelete={allowCatalogDelete}
+            onToggleCatalogDelete={handleToggleCatalogDelete}
             onSyncNow={handleSync}
             stats={{
               movies: movies.length,

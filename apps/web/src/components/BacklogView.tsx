@@ -12,6 +12,8 @@ import {
   Check,
   Film,
   Tv,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import {
   WATCHLIST_STATUS_OPTIONS,
@@ -50,6 +52,8 @@ export const BacklogView: React.FC<Props> = ({
   const setStatusTab = (next: 'to_watch' | 'watching' | 'watched' | 'all') => onChangeSubTab?.(next);
   const [typeFilter, setTypeFilter] = useState<'all' | 'movie' | 'series'>('all');
   const [search, setSearch] = useState('');
+  const [sortField, setSortField] = useState<'priority' | 'title' | 'addedAt' | 'watchedAt' | 'rating'>('priority');
+  const [sortAsc, setSortAsc] = useState(true);
   const [editing, setEditing] = useState<Partial<WatchlistEntryRow> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
@@ -99,8 +103,36 @@ export const BacklogView: React.FC<Props> = ({
         }
         return true;
       })
-      .sort((a, b) => a.priority - b.priority || a.id - b.id);
-  }, [watchlist, statusTab, typeFilter, search, movieMap, seriesMap]);
+      .sort((a, b) => {
+        if (sortField === 'priority') {
+          const cmp = a.priority - b.priority || a.id - b.id;
+          return sortAsc ? cmp : -cmp;
+        }
+        if (sortField === 'title') {
+          const tA = (a.mediaType === 'movie' && a.movieId ? movieMap.get(a.movieId)?.title : a.seriesId ? seriesMap.get(a.seriesId)?.title : '') ?? '';
+          const tB = (b.mediaType === 'movie' && b.movieId ? movieMap.get(b.movieId)?.title : b.seriesId ? seriesMap.get(b.seriesId)?.title : '') ?? '';
+          const cmp = tA.localeCompare(tB, 'es');
+          return sortAsc ? cmp : -cmp;
+        }
+        if (sortField === 'addedAt' || sortField === 'watchedAt') {
+          const dA = (sortField === 'addedAt' ? a.addedAt : a.watchedAt) ?? '';
+          const dB = (sortField === 'addedAt' ? b.addedAt : b.watchedAt) ?? '';
+          if (!dA && !dB) return a.id - b.id;
+          if (!dA) return 1;
+          if (!dB) return -1;
+          const cmp = dA.localeCompare(dB);
+          return sortAsc ? cmp : -cmp;
+        }
+        // rating
+        const rA = a.rating;
+        const rB = b.rating;
+        if (rA == null && rB == null) return a.id - b.id;
+        if (rA == null) return 1;
+        if (rB == null) return -1;
+        const cmp = rA - rB;
+        return sortAsc ? cmp : -cmp;
+      });
+  }, [watchlist, statusTab, typeFilter, search, sortField, sortAsc, movieMap, seriesMap]);
 
   async function markWatched(w: WatchlistEntryRow) {
     const today = new Date().toISOString().slice(0, 10);
@@ -217,8 +249,18 @@ export const BacklogView: React.FC<Props> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar en el backlog (título, plataforma, notas, reseña)..."
-            className="w-full pl-9 pr-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60"
+            className="w-full pl-9 pr-9 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-100 rounded"
+              title="Limpiar búsqueda"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <select
@@ -230,6 +272,31 @@ export const BacklogView: React.FC<Props> = ({
           <option value="movie">Solo Películas</option>
           <option value="series">Solo Series</option>
         </select>
+
+        <select
+          value={sortField}
+          onChange={(e) => {
+            const next = e.target.value as 'priority' | 'title' | 'addedAt' | 'watchedAt' | 'rating';
+            setSortField(next);
+            setSortAsc(next === 'priority' || next === 'title');
+          }}
+          className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60"
+        >
+          <option value="priority">Orden: Lista</option>
+          <option value="title">Orden: Nombre</option>
+          <option value="addedAt">Orden: Fecha de adición</option>
+          <option value="watchedAt">Orden: Fecha de visionado</option>
+          <option value="rating">Orden: Nota</option>
+        </select>
+
+        <button
+          type="button"
+          onClick={() => setSortAsc(!sortAsc)}
+          title={sortAsc ? 'Orden ascendente (pulsa para descendente)' : 'Orden descendente (pulsa para ascendente)'}
+          className="px-2.5 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg text-zinc-300 hover:text-amber-300"
+        >
+          {sortAsc ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+        </button>
       </div>
 
       <div className="text-xs text-zinc-400 px-1">Mostrando {filtered.length} entradas</div>

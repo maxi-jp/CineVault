@@ -7,7 +7,8 @@ import {
   Plus,
   Edit3,
   Trash2,
-  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   X,
   Check,
   Filter,
@@ -409,10 +410,10 @@ export const CollectionView: React.FC<Props> = ({
 
           <button
             onClick={() => setSortAsc(!sortAsc)}
-            title="Invertir orden"
+            title={sortAsc ? 'Orden ascendente (pulsa para descendente)' : 'Orden descendente (pulsa para ascendente)'}
             className="px-2.5 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg text-zinc-300 hover:text-amber-300"
           >
-            <ArrowUpDown className="w-4 h-4" />
+            {sortAsc ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
           </button>
         </div>
 

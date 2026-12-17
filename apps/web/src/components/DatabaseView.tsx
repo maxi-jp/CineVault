@@ -180,7 +180,7 @@ export const DatabaseView: React.FC<Props> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-lg bg-[#131720] p-1 border border-[#232938] gap-1">
           <button
-            onClick={() => { setTab('movies'); onSelectStorage(null); }}
+            onClick={() => setTab('movies')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${
               tab === 'movies'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
@@ -191,7 +191,7 @@ export const DatabaseView: React.FC<Props> = ({
             Películas ({movies.length})
           </button>
           <button
-            onClick={() => { setTab('series'); onSelectStorage(null); }}
+            onClick={() => setTab('series')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${
               tab === 'series'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'

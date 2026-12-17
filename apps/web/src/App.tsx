@@ -170,6 +170,7 @@ export function App() {
             movieEntries={movieEntries}
             seriesEntries={seriesEntries}
             storageMedia={storageMedia}
+            watchlist={watchlist}
             onSelectStorage={openStorageInspector}
             allowCatalogDelete={allowCatalogDelete}
             showDbIds={showDbIds}

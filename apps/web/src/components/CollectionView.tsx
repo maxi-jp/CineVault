@@ -14,6 +14,8 @@ import {
   Filter,
   Upload,
   Database,
+  CheckCircle2,
+  Star,
 } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
@@ -27,6 +29,7 @@ import type {
   MovieEntryRow,
   SeriesEntryRow,
   StorageMediaRow,
+  WatchlistEntryRow,
 } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc, uploadCoverFile } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
@@ -41,6 +44,7 @@ interface Props {
   movieEntries: MovieEntryRow[];
   seriesEntries: SeriesEntryRow[];
   storageMedia: StorageMediaRow[];
+  watchlist: WatchlistEntryRow[];
   onSelectStorage: (storageId: number) => void;
   allowCatalogDelete?: boolean;
   showDbIds?: boolean;
@@ -68,6 +72,7 @@ export const CollectionView: React.FC<Props> = ({
   movieEntries,
   seriesEntries,
   storageMedia,
+  watchlist,
   onSelectStorage,
   allowCatalogDelete = false,
   showDbIds = false,
@@ -115,6 +120,30 @@ export const CollectionView: React.FC<Props> = ({
     [series],
   );
   const storageMap = useMemo(() => new Map(storageMedia.map((s) => [s.id, s])), [storageMedia]);
+
+  const movieWatchMap = useMemo(() => {
+    const map = new Map<number, WatchlistEntryRow>();
+    for (const w of watchlist) {
+      if (w.mediaType !== 'movie' || !w.movieId) continue;
+      const prev = map.get(w.movieId);
+      if (!prev || (w.status === 'watched' && prev.status !== 'watched') || (w.rating != null && prev.rating == null)) {
+        map.set(w.movieId, w);
+      }
+    }
+    return map;
+  }, [watchlist]);
+
+  const seriesWatchMap = useMemo(() => {
+    const map = new Map<number, WatchlistEntryRow>();
+    for (const w of watchlist) {
+      if (w.mediaType !== 'series' || !w.seriesId) continue;
+      const prev = map.get(w.seriesId);
+      if (!prev || (w.status === 'watched' && prev.status !== 'watched') || (w.rating != null && prev.rating == null)) {
+        map.set(w.seriesId, w);
+      }
+    }
+    return map;
+  }, [watchlist]);
 
   const formatOptions = useMemo(() => {
     const extra = ((import.meta.env.VITE_EXTRA_FORMATS as string | undefined) ?? '')
@@ -480,6 +509,8 @@ export const CollectionView: React.FC<Props> = ({
             const thumb =
               getCoverSrc('movie-entry', entry.id, entry.imageUrl) ??
               (movie ? getCoverSrc('movie', movie.id, movie.coverUrl) : null);
+            const watchEntry = movie ? movieWatchMap.get(movie.id) : undefined;
+            const isWatched = Boolean(movie?.watched || watchEntry?.status === 'watched');
             return (
             <div
               key={entry.id}
@@ -507,6 +538,23 @@ export const CollectionView: React.FC<Props> = ({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <h3 className="font-semibold text-zinc-100 truncate">{movie?.title}</h3>
+                    {isWatched && (
+                      <span
+                        className="inline-flex items-center text-emerald-400 shrink-0"
+                        title="Vista"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                    {watchEntry?.rating != null && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
+                        title="Nota en backlog"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                        {watchEntry.rating.toFixed(1)}
+                      </span>
+                    )}
                     {showDbIds && (
                       <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{entry.id}</span>
                     )}
@@ -588,6 +636,8 @@ export const CollectionView: React.FC<Props> = ({
             const thumb =
               getCoverSrc('series-entry', entry.id, entry.imageUrl) ??
               (serie ? getCoverSrc('series', serie.id, serie.coverUrl) : null);
+            const watchEntry = serie ? seriesWatchMap.get(serie.id) : undefined;
+            const isWatched = Boolean(serie?.watchedStatus === 'yes' || watchEntry?.status === 'watched');
             return (
             <div
               key={entry.id}
@@ -618,6 +668,23 @@ export const CollectionView: React.FC<Props> = ({
                       {serie?.title}{' '}
                       <span className="text-amber-400 font-medium text-sm">· T{entry.seasonLabel}</span>
                     </h3>
+                    {isWatched && (
+                      <span
+                        className="inline-flex items-center text-emerald-400 shrink-0"
+                        title="Vista"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                    {watchEntry?.rating != null && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
+                        title="Nota en backlog"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                        {watchEntry.rating.toFixed(1)}
+                      </span>
+                    )}
                     {showDbIds && (
                       <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{entry.id}</span>
                     )}

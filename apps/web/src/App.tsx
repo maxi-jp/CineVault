@@ -19,6 +19,7 @@ import { WantedView } from './components/WantedView';
 import { DatabaseView } from './components/DatabaseView';
 import { OptionsView } from './components/OptionsView';
 import { CoverLightboxModal } from './components/CoverLightboxModal';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { useHashRoute, type MainTab } from './hooks/useHashRoute';
 
 export function App() {
@@ -245,6 +246,8 @@ export function App() {
           />
         )}
       </main>
+
+      {activeTab !== 'options' && <ScrollToTopButton />}
 
       {zoomedCover && (
         <CoverLightboxModal

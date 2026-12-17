@@ -16,6 +16,11 @@ import {
   Database,
   CheckCircle2,
   Star,
+  Disc,
+  Disc2,
+  Disc3,
+  Glasses,
+  FileVideo,
 } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
@@ -64,6 +69,15 @@ function formatBadgeClass(format: string): string {
   if (f.includes('blu-ray')) return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
   if (f.includes('dvd')) return 'bg-violet-500/15 text-violet-300 border-violet-500/35';
   return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+}
+
+function FormatIcon({ format }: { format: string }) {
+  const f = format.toLowerCase();
+  if (f.includes('3d')) return <Glasses className="w-3 h-3 shrink-0" />;
+  if (f.includes('uhd') || f.includes('4k')) return <Disc3 className="w-3 h-3 shrink-0" />;
+  if (f.includes('blu-ray')) return <Disc2 className="w-3 h-3 shrink-0" />;
+  if (f.includes('dvd')) return <Disc className="w-3 h-3 shrink-0" />;
+  return <FileVideo className="w-3 h-3 shrink-0" />;
 }
 
 export const CollectionView: React.FC<Props> = ({
@@ -586,7 +600,8 @@ export const CollectionView: React.FC<Props> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className={`px-2 py-0.5 rounded border font-medium ${formatBadgeClass(entry.format)}`}>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-medium ${formatBadgeClass(entry.format)}`}>
+                  <FormatIcon format={entry.format} />
                   {entry.format}
                 </span>
                 {storage && (
@@ -720,7 +735,8 @@ export const CollectionView: React.FC<Props> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className={`px-2 py-0.5 rounded border font-medium ${formatBadgeClass(entry.format)}`}>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-medium ${formatBadgeClass(entry.format)}`}>
+                  <FormatIcon format={entry.format} />
                   {entry.format}
                 </span>
                 {storage && (

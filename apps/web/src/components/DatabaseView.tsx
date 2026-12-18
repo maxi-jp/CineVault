@@ -13,6 +13,7 @@ import {
   Archive,
   Trash2,
   CheckCircle2,
+  Star,
 } from 'lucide-react';
 import { STORAGE_KIND_OPTIONS, type StorageKind } from '@movies-db/shared';
 import type {
@@ -30,6 +31,7 @@ import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
+import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 
 interface Props {
   movies: MovieRow[];
@@ -80,27 +82,62 @@ export const DatabaseView: React.FC<Props> = ({
   const [editingSeries, setEditingSeries] = useState<Partial<SeriesRow> | null>(null);
   const [editingStorage, setEditingStorage] = useState<Partial<StorageMediaRow> | null>(null);
   const [confirmDeleteStorage, setConfirmDeleteStorage] = useState(false);
+  const [inspectingEntry, setInspectingEntry] = useState<
+    | { kind: 'movie'; entry: MovieEntryRow; movie: MovieRow }
+    | { kind: 'series'; entry: SeriesEntryRow; serie: SeriesRow }
+    | null
+  >(null);
 
-  useLockBodyScroll(Boolean(editingStorage));
+  useLockBodyScroll(Boolean(editingStorage || inspectingEntry));
   useModalHistory(Boolean(editingStorage), () => setEditingStorage(null));
+  useModalHistory(Boolean(inspectingEntry), () => setInspectingEntry(null));
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
+  const storageMap = useMemo(() => new Map(storageMedia.map((s) => [s.id, s])), [storageMedia]);
 
-  const watchedMovieIds = useMemo(() => {
-    const set = new Set<number>();
-    for (const w of watchlist) {
-      if (w.mediaType === 'movie' && w.movieId && w.status === 'watched') set.add(w.movieId);
+  const movieEntriesByMovieId = useMemo(() => {
+    const map = new Map<number, MovieEntryRow[]>();
+    for (const e of movieEntries) {
+      const list = map.get(e.movieId) ?? [];
+      list.push(e);
+      map.set(e.movieId, list);
     }
-    return set;
+    return map;
+  }, [movieEntries]);
+
+  const seriesEntriesBySeriesId = useMemo(() => {
+    const map = new Map<number, SeriesEntryRow[]>();
+    for (const e of seriesEntries) {
+      const list = map.get(e.seriesId) ?? [];
+      list.push(e);
+      map.set(e.seriesId, list);
+    }
+    return map;
+  }, [seriesEntries]);
+
+  const movieWatchMap = useMemo(() => {
+    const map = new Map<number, WatchlistEntryRow>();
+    for (const w of watchlist) {
+      if (w.mediaType !== 'movie' || !w.movieId) continue;
+      const prev = map.get(w.movieId);
+      if (!prev || (w.status === 'watched' && prev.status !== 'watched') || (w.rating != null && prev.rating == null)) {
+        map.set(w.movieId, w);
+      }
+    }
+    return map;
   }, [watchlist]);
 
-  const watchedSeriesIds = useMemo(() => {
-    const set = new Set<number>();
+  const seriesWatchMap = useMemo(() => {
+    const map = new Map<number, WatchlistEntryRow>();
     for (const w of watchlist) {
-      if (w.mediaType === 'series' && w.seriesId && w.status === 'watched') set.add(w.seriesId);
+      if (w.mediaType !== 'series' || !w.seriesId) continue;
+      const prev = map.get(w.seriesId);
+      if (!prev || (w.status === 'watched' && prev.status !== 'watched') || (w.rating != null && prev.rating == null)) {
+        map.set(w.seriesId, w);
+      }
     }
-    return set;
+    return map;
   }, [watchlist]);
 
   const filteredMovies = useMemo(() => {
@@ -292,7 +329,9 @@ export const DatabaseView: React.FC<Props> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {filteredMovies.slice(0, 150).map((m) => {
             const thumb = getCoverSrc('movie', m.id, m.coverUrl);
-            const isWatched = m.watched || watchedMovieIds.has(m.id);
+            const watchEntry = movieWatchMap.get(m.id);
+            const isWatched = m.watched || watchEntry?.status === 'watched';
+            const ownedCopies = movieEntriesByMovieId.get(m.id) ?? [];
             return (
             <div
               key={m.id}
@@ -324,6 +363,15 @@ export const DatabaseView: React.FC<Props> = ({
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </span>
                   )}
+                  {watchEntry?.rating != null && (
+                    <span
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
+                      title="Nota en backlog"
+                    >
+                      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                      {watchEntry.rating.toFixed(1)}
+                    </span>
+                  )}
                   {showDbIds && (
                     <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{m.id}</span>
                   )}
@@ -353,6 +401,25 @@ export const DatabaseView: React.FC<Props> = ({
                     ))}
                   </div>
                 )}
+                {ownedCopies.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 pt-1">
+                    {ownedCopies.map((copy) => {
+                      const st = copy.storageId ? storageMap.get(copy.storageId) : undefined;
+                      const tip = [copy.format, st?.name, copy.digitalQuality].filter(Boolean).join(' · ');
+                      return (
+                        <button
+                          key={copy.id}
+                          type="button"
+                          onClick={() => setInspectingEntry({ kind: 'movie', entry: copy, movie: m })}
+                          title={`${tip} (ver ficha de colección)`}
+                          className={`inline-flex items-center justify-center p-1 rounded border hover:scale-110 transition ${formatBadgeClass(copy.format)}`}
+                        >
+                          <FormatIcon format={copy.format} className="w-3.5 h-3.5" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
               <button
                 onClick={() => setEditingMovie(m)}
@@ -372,7 +439,9 @@ export const DatabaseView: React.FC<Props> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {filteredSeries.slice(0, 150).map((s) => {
             const thumb = getCoverSrc('series', s.id, s.coverUrl);
-            const isWatched = s.watchedStatus === 'yes' || watchedSeriesIds.has(s.id);
+            const watchEntry = seriesWatchMap.get(s.id);
+            const isWatched = s.watchedStatus === 'yes' || watchEntry?.status === 'watched';
+            const ownedSeasons = seriesEntriesBySeriesId.get(s.id) ?? [];
             return (
             <div
               key={s.id}
@@ -404,6 +473,15 @@ export const DatabaseView: React.FC<Props> = ({
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </span>
                   )}
+                  {watchEntry?.rating != null && (
+                    <span
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
+                      title="Nota en backlog"
+                    >
+                      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                      {watchEntry.rating.toFixed(1)}
+                    </span>
+                  )}
                   {showDbIds && (
                     <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{s.id}</span>
                   )}
@@ -431,6 +509,27 @@ export const DatabaseView: React.FC<Props> = ({
                         {g}
                       </span>
                     ))}
+                  </div>
+                )}
+                {ownedSeasons.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 pt-1">
+                    {ownedSeasons.map((copy) => {
+                      const st = copy.storageId ? storageMap.get(copy.storageId) : undefined;
+                      const tip = [`T${copy.seasonLabel}`, copy.format, st?.name, copy.digitalQuality]
+                        .filter(Boolean)
+                        .join(' · ');
+                      return (
+                        <button
+                          key={copy.id}
+                          type="button"
+                          onClick={() => setInspectingEntry({ kind: 'series', entry: copy, serie: s })}
+                          title={`${tip} (ver ficha de colección)`}
+                          className={`inline-flex items-center justify-center p-1 rounded border hover:scale-110 transition ${formatBadgeClass(copy.format)}`}
+                        >
+                          <FormatIcon format={copy.format} className="w-3.5 h-3.5" />
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -660,6 +759,156 @@ export const DatabaseView: React.FC<Props> = ({
           }}
         />
       )}
+
+      {inspectingEntry && (() => {
+        const isMovie = inspectingEntry.kind === 'movie';
+        const entry = inspectingEntry.entry;
+        const storage = entry.storageId ? storageMap.get(entry.storageId) : undefined;
+        const title = isMovie
+          ? inspectingEntry.movie.title
+          : `${inspectingEntry.serie.title} · T${inspectingEntry.entry.seasonLabel}`;
+        const subtitle = isMovie
+          ? [
+              inspectingEntry.movie.director,
+              inspectingEntry.movie.year,
+              inspectingEntry.movie.durationMin ? `${inspectingEntry.movie.durationMin} min` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : [
+              inspectingEntry.entry.episodeCount ? `${inspectingEntry.entry.episodeCount} ep.` : null,
+              inspectingEntry.serie.startYear,
+              inspectingEntry.serie.platform,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+
+        const coverKind = entry.imageUrl
+          ? (isMovie ? 'movie-entry' : 'series-entry')
+          : (isMovie ? 'movie' : 'series');
+        const coverRecordId = entry.imageUrl
+          ? entry.id
+          : (isMovie ? inspectingEntry.movie.id : inspectingEntry.serie.id);
+        const coverRawUrl =
+          entry.imageUrl ?? (isMovie ? inspectingEntry.movie.coverUrl : inspectingEntry.serie.coverUrl) ?? null;
+        const coverSrc = getCoverSrc(coverKind, coverRecordId, coverRawUrl);
+
+        return (
+          <div
+            onClick={() => setInspectingEntry(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative overflow-hidden bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-md p-5 shadow-2xl"
+            >
+              <CardCoverBackground kind={coverKind} recordId={coverRecordId} url={coverRawUrl} />
+              <div className="relative z-10 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    {coverSrc && (
+                      <button
+                        type="button"
+                        onClick={() => onZoomCover?.(coverSrc, title)}
+                        className="w-16 shrink-0 rounded-md overflow-hidden hover:scale-105 transition"
+                        title="Ver portada a tamaño completo"
+                      >
+                        <CoverImage
+                          kind={coverKind}
+                          recordId={coverRecordId}
+                          url={coverRawUrl}
+                          alt={title}
+                          className="h-24 w-full object-contain rounded-md shadow-md"
+                        />
+                      </button>
+                    )}
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">
+                        Ficha en Colección {showDbIds ? `#${entry.id}` : ''}
+                      </span>
+                      <h3 className="text-base font-semibold text-zinc-100">{title}</h3>
+                      {subtitle && <p className="text-xs text-zinc-400 mt-0.5">{subtitle}</p>}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInspectingEntry(null)}
+                    className="text-zinc-400 hover:text-white shrink-0"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-medium ${formatBadgeClass(entry.format)}`}>
+                    <FormatIcon format={entry.format} />
+                    {entry.format}
+                  </span>
+                  {storage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInspectingEntry(null);
+                        onSelectStorage(storage.id);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0b0d12] border border-[#2a3142] text-zinc-300 hover:border-amber-500/50 hover:text-amber-300 transition"
+                      title="Ver todo el contenido de este soporte"
+                    >
+                      <HardDrive className="w-3 h-3" />
+                      {storage.name}
+                    </button>
+                  )}
+                  {entry.digitalQuality && (
+                    <span className="px-2 py-0.5 rounded bg-zinc-800/80 text-zinc-300 border border-zinc-700/60">
+                      {entry.digitalQuality}
+                    </span>
+                  )}
+                  {entry.digitalFormat && (
+                    <span className="px-2 py-0.5 rounded bg-zinc-800/60 text-zinc-400">
+                      {entry.digitalFormat}
+                    </span>
+                  )}
+                  {isMovie && inspectingEntry.entry.owner && (
+                    <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-200/90 border border-amber-500/20">
+                      {inspectingEntry.entry.owner}
+                    </span>
+                  )}
+                  {!isMovie && inspectingEntry.entry.technicalNotes && (
+                    <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                      {inspectingEntry.entry.technicalNotes}
+                    </span>
+                  )}
+                </div>
+
+                {( (isMovie && inspectingEntry.entry.editionNotes) || entry.acquiredAt || entry.store || (isMovie && inspectingEntry.entry.price != null) ) && (
+                  <div className="text-xs text-zinc-300 space-y-1 pt-2 border-t border-[#232938]">
+                    {isMovie && inspectingEntry.entry.editionNotes && (
+                      <div>Edición: {inspectingEntry.entry.editionNotes}</div>
+                    )}
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-zinc-400">
+                      {entry.acquiredAt && <span>Fecha: {entry.acquiredAt}</span>}
+                      {entry.store && <span>Origen: {entry.store}</span>}
+                      {isMovie && inspectingEntry.entry.price != null && (
+                        <span>Precio: {inspectingEntry.entry.price.toFixed(2)} €</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setInspectingEntry(null)}
+                    className="px-4 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 text-xs font-medium hover:bg-zinc-700"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

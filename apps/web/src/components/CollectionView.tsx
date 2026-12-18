@@ -16,11 +16,6 @@ import {
   Database,
   CheckCircle2,
   Star,
-  Disc,
-  Disc2,
-  Disc3,
-  Glasses,
-  FileVideo,
 } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
@@ -43,6 +38,7 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
+import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 
 interface Props {
   movies: MovieRow[];
@@ -62,24 +58,6 @@ interface Props {
 
 type SubTab = 'movies' | 'series';
 type SortField = 'title' | 'director' | 'year' | 'acquiredAt' | 'format' | 'storage';
-
-function formatBadgeClass(format: string): string {
-  const f = format.toLowerCase();
-  if (f.includes('uhd') || f.includes('4k')) return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
-  if (f.includes('blu-ray 3d')) return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35';
-  if (f.includes('blu-ray')) return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
-  if (f.includes('dvd')) return 'bg-violet-500/15 text-violet-300 border-violet-500/35';
-  return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
-}
-
-function FormatIcon({ format }: { format: string }) {
-  const f = format.toLowerCase();
-  if (f.includes('3d')) return <Glasses className="w-3 h-3 shrink-0" />;
-  if (f.includes('uhd') || f.includes('4k')) return <Disc3 className="w-3 h-3 shrink-0" />;
-  if (f.includes('blu-ray')) return <Disc2 className="w-3 h-3 shrink-0" />;
-  if (f.includes('dvd')) return <Disc className="w-3 h-3 shrink-0" />;
-  return <FileVideo className="w-3 h-3 shrink-0" />;
-}
 
 export const CollectionView: React.FC<Props> = ({
   movies,

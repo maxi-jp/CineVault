@@ -162,7 +162,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+      <main className={`flex-1 max-w-6xl w-full mx-auto px-4 pt-5 ${activeTab !== 'options' ? 'pb-24' : 'pb-5'}`}>
         {activeTab === 'collection' && (
           <CollectionView
             movies={movies}

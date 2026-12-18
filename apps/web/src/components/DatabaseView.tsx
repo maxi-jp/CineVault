@@ -665,6 +665,7 @@ export const DatabaseView: React.FC<Props> = ({
           movie={editingMovie}
           allowDelete={allowCatalogDelete}
           enableMetadataLookup={enableMetadataLookup}
+          onZoomCover={onZoomCover}
           onChange={setEditingMovie}
           onClose={() => setEditingMovie(null)}
         />
@@ -675,6 +676,7 @@ export const DatabaseView: React.FC<Props> = ({
         <SeriesEditModal
           serie={editingSeries}
           allowDelete={allowCatalogDelete}
+          onZoomCover={onZoomCover}
           onChange={setEditingSeries}
           onClose={() => setEditingSeries(null)}
         />

@@ -15,6 +15,7 @@ interface MovieModalProps {
   movie: Partial<MovieRow>;
   allowDelete?: boolean;
   enableMetadataLookup?: boolean;
+  onZoomCover?: (url: string, title: string) => void;
   onChange: (next: Partial<MovieRow>) => void;
   onClose: () => void;
 }
@@ -23,6 +24,7 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
   movie,
   allowDelete = false,
   enableMetadataLookup = false,
+  onZoomCover,
   onChange,
   onClose,
 }) => {
@@ -302,13 +304,25 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
               onChange={(e) => onChange({ ...movie, coverUrl: e.target.value || null })}
               className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
-            {movie.coverUrl && (
-              <img
-                src={movie.id ? (getCoverSrc('movie', movie.id, movie.coverUrl) ?? movie.coverUrl) : movie.coverUrl}
-                alt="Preview"
-                className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
-              />
-            )}
+            {movie.coverUrl && (() => {
+              const previewSrc = movie.id
+                ? (getCoverSrc('movie', movie.id, movie.coverUrl) ?? movie.coverUrl)
+                : movie.coverUrl;
+              return (
+                <button
+                  type="button"
+                  onClick={() => onZoomCover?.(previewSrc, movie.title ?? 'Portada')}
+                  className="w-10 h-14 rounded border border-[#232938] hover:border-amber-500/60 hover:scale-105 transition shrink-0 overflow-hidden bg-[#0b0d12]"
+                  title="Ver portada a tamaño completo"
+                >
+                  <img
+                    src={previewSrc}
+                    alt="Preview"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              );
+            })()}
           </div>
         </div>
 
@@ -359,6 +373,7 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
 interface SeriesModalProps {
   serie: Partial<SeriesRow>;
   allowDelete?: boolean;
+  onZoomCover?: (url: string, title: string) => void;
   onChange: (next: Partial<SeriesRow>) => void;
   onClose: () => void;
 }
@@ -366,6 +381,7 @@ interface SeriesModalProps {
 export const SeriesEditModal: React.FC<SeriesModalProps> = ({
   serie,
   allowDelete = false,
+  onZoomCover,
   onChange,
   onClose,
 }) => {
@@ -487,13 +503,25 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
               onChange={(e) => onChange({ ...serie, coverUrl: e.target.value || null })}
               className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
-            {serie.coverUrl && (
-              <img
-                src={serie.id ? (getCoverSrc('series', serie.id, serie.coverUrl) ?? serie.coverUrl) : serie.coverUrl}
-                alt="Preview"
-                className="w-10 h-14 object-cover rounded border border-[#232938] shrink-0 bg-[#0b0d12]"
-              />
-            )}
+            {serie.coverUrl && (() => {
+              const previewSrc = serie.id
+                ? (getCoverSrc('series', serie.id, serie.coverUrl) ?? serie.coverUrl)
+                : serie.coverUrl;
+              return (
+                <button
+                  type="button"
+                  onClick={() => onZoomCover?.(previewSrc, serie.title ?? 'Portada')}
+                  className="w-10 h-14 rounded border border-[#232938] hover:border-amber-500/60 hover:scale-105 transition shrink-0 overflow-hidden bg-[#0b0d12]"
+                  title="Ver portada a tamaño completo"
+                >
+                  <img
+                    src={previewSrc}
+                    alt="Preview"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              );
+            })()}
           </div>
         </div>
 

@@ -965,6 +965,26 @@ export const CollectionView: React.FC<Props> = ({
                       }}
                     />
                   </label>
+                  {editingMovieEntry.imageUrl && (() => {
+                    const previewSrc = editingMovieEntry.id
+                      ? (getCoverSrc('movie-entry', editingMovieEntry.id, editingMovieEntry.imageUrl) ?? editingMovieEntry.imageUrl)
+                      : editingMovieEntry.imageUrl;
+                    const movieTitle = movieMap.get(editingMovieEntry.movieId ?? 0)?.title ?? 'Imagen de copia';
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => onZoomCover?.(previewSrc, movieTitle)}
+                        className="w-10 h-14 rounded border border-[#232938] hover:border-amber-500/60 hover:scale-105 transition shrink-0 overflow-hidden bg-[#0b0d12]"
+                        title="Ver imagen a tamaño completo"
+                      >
+                        <img
+                          src={previewSrc}
+                          alt="Preview"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    );
+                  })()}
                 </div>
                 {uploadError && <p className="text-xs text-rose-400 mt-1">{uploadError}</p>}
               </div>
@@ -1148,6 +1168,26 @@ export const CollectionView: React.FC<Props> = ({
                       }}
                     />
                   </label>
+                  {editingSeriesEntry.imageUrl && (() => {
+                    const previewSrc = editingSeriesEntry.id
+                      ? (getCoverSrc('series-entry', editingSeriesEntry.id, editingSeriesEntry.imageUrl) ?? editingSeriesEntry.imageUrl)
+                      : editingSeriesEntry.imageUrl;
+                    const serieTitle = seriesMap.get(editingSeriesEntry.seriesId ?? 0)?.title ?? 'Imagen de temporada';
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => onZoomCover?.(previewSrc, serieTitle)}
+                        className="w-10 h-14 rounded border border-[#232938] hover:border-amber-500/60 hover:scale-105 transition shrink-0 overflow-hidden bg-[#0b0d12]"
+                        title="Ver imagen a tamaño completo"
+                      >
+                        <img
+                          src={previewSrc}
+                          alt="Preview"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    );
+                  })()}
                 </div>
                 {uploadError && <p className="text-xs text-rose-400 mt-1">{uploadError}</p>}
               </div>
@@ -1212,6 +1252,7 @@ export const CollectionView: React.FC<Props> = ({
           movie={editingCatalogMovie}
           allowDelete={allowCatalogDelete}
           enableMetadataLookup={enableMetadataLookup}
+          onZoomCover={onZoomCover}
           onChange={setEditingCatalogMovie}
           onClose={() => setEditingCatalogMovie(null)}
         />
@@ -1221,6 +1262,7 @@ export const CollectionView: React.FC<Props> = ({
         <SeriesEditModal
           serie={editingCatalogSeries}
           allowDelete={allowCatalogDelete}
+          onZoomCover={onZoomCover}
           onChange={setEditingCatalogSeries}
           onClose={() => setEditingCatalogSeries(null)}
         />

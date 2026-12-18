@@ -11,16 +11,27 @@ import {
   Edit3,
   Check,
 } from 'lucide-react';
-import type { MovieRow, WantedItemRow } from '../db/localDb';
+import type {
+  MovieEntryRow,
+  MovieRow,
+  SeriesEntryRow,
+  StorageMediaRow,
+  WantedItemRow,
+} from '../db/localDb';
 import { mutateOfflineFirst } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { MovieEntryEditModal } from './MovieEntryEditModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 
 interface Props {
   wantedItems: WantedItemRow[];
   movies: MovieRow[];
+  movieEntries: MovieEntryRow[];
+  seriesEntries: SeriesEntryRow[];
+  storageMedia: StorageMediaRow[];
   showDbIds?: boolean;
+  onZoomCover?: (url: string, title: string) => void;
   subTabParam?: string;
   onChangeSubTab?: (sub: string) => void;
 }
@@ -28,7 +39,11 @@ interface Props {
 export const WantedView: React.FC<Props> = ({
   wantedItems,
   movies,
+  movieEntries,
+  seriesEntries,
+  storageMedia,
   showDbIds = false,
+  onZoomCover,
   subTabParam,
   onChangeSubTab,
 }) => {
@@ -40,6 +55,10 @@ export const WantedView: React.FC<Props> = ({
   const [newNotes, setNewNotes] = useState('');
   const [newType, setNewType] = useState<'download' | 'buy'>('download');
   const [editing, setEditing] = useState<Partial<WantedItemRow> | null>(null);
+  const [convertingWanted, setConvertingWanted] = useState<{
+    wanted: WantedItemRow;
+    entry: Partial<MovieEntryRow>;
+  } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
   useLockBodyScroll(Boolean(editing));
@@ -111,20 +130,17 @@ export const WantedView: React.FC<Props> = ({
     setEditing(null);
   }
 
-  async function convertToCollection(w: WantedItemRow) {
-    if (w.movieId) {
-      await mutateOfflineFirst('movie_entries', 'create', {
-        payload: {
-          movieId: w.movieId,
-          format: w.wantedType === 'buy' ? 'Blu-ray' : 'digital',
-          acquiredAt: new Date().toISOString().slice(0, 10),
-          owner: 'Familia',
-        },
-      });
-    }
-    await mutateOfflineFirst('wanted_items', 'update', {
-      recordId: w.id,
-      payload: { fulfilled: true },
+  function openConvertToCollection(w: WantedItemRow) {
+    if (!w.movieId) return;
+    setConvertingWanted({
+      wanted: w,
+      entry: {
+        movieId: w.movieId,
+        format: w.wantedType === 'buy' ? 'Blu-ray' : 'digital',
+        acquiredAt: new Date().toISOString().slice(0, 10),
+        editionNotes: w.notes ?? null,
+        owner: w.wantedType === 'buy' ? 'Familia' : null,
+      },
     });
   }
 
@@ -254,7 +270,7 @@ export const WantedView: React.FC<Props> = ({
               <div className="flex items-center gap-1 shrink-0">
                 {!w.fulfilled && w.movieId && (
                   <button
-                    onClick={() => convertToCollection(w)}
+                    onClick={() => openConvertToCollection(w)}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs hover:bg-emerald-500/25"
                     title="Añadir a Colección y marcar conseguida"
                   >
@@ -409,6 +425,29 @@ export const WantedView: React.FC<Props> = ({
             </div>
           </form>
         </div>
+      )}
+
+      {convertingWanted && (
+        <MovieEntryEditModal
+          entry={convertingWanted.entry}
+          movies={movies}
+          movieEntries={movieEntries}
+          seriesEntries={seriesEntries}
+          storageMedia={storageMedia}
+          heading="Añadir a colección"
+          onZoomCover={onZoomCover}
+          onChange={(next) =>
+            setConvertingWanted((prev) => (prev ? { ...prev, entry: next } : null))
+          }
+          onClose={() => setConvertingWanted(null)}
+          onSaved={async () => {
+            await mutateOfflineFirst('wanted_items', 'update', {
+              recordId: convertingWanted.wanted.id,
+              payload: { fulfilled: true },
+            });
+            setConvertingWanted(null);
+          }}
+        />
       )}
 
       {confirmDelete && (

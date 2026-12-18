@@ -195,7 +195,11 @@ export function App() {
           <WantedView
             wantedItems={wantedItems}
             movies={movies}
+            movieEntries={movieEntries}
+            seriesEntries={seriesEntries}
+            storageMedia={storageMedia}
             showDbIds={showDbIds}
+            onZoomCover={(url, title) => setZoomedCover({ url, title })}
             subTabParam={subParam}
             onChangeSubTab={(sub) => setQueryParam('sub', sub)}
           />

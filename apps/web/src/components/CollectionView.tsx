@@ -36,6 +36,7 @@ import { CardCoverBackground } from './CardCoverBackground';
 import { CoverImage } from './CoverImage';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
+import { MovieEntryEditModal } from './MovieEntryEditModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
@@ -98,8 +99,7 @@ export const CollectionView: React.FC<Props> = ({
   const [editingCatalogMovie, setEditingCatalogMovie] = useState<Partial<MovieRow> | null>(null);
   const [editingCatalogSeries, setEditingCatalogSeries] = useState<Partial<SeriesRow> | null>(null);
 
-  useLockBodyScroll(Boolean(editingMovieEntry || editingSeriesEntry));
-  useModalHistory(Boolean(editingMovieEntry), () => setEditingMovieEntry(null));
+  useLockBodyScroll(Boolean(editingSeriesEntry));
   useModalHistory(Boolean(editingSeriesEntry), () => setEditingSeriesEntry(null));
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
@@ -283,33 +283,6 @@ export const CollectionView: React.FC<Props> = ({
       setSortAsc(field === 'title' || field === 'director' || field === 'storage');
     }
   };
-
-  async function saveMovieEntry(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editingMovieEntry || !editingMovieEntry.movieId || !editingMovieEntry.format) return;
-    const isDigital = editingMovieEntry.format.toLowerCase() === 'digital';
-    const payload = {
-      movieId: Number(editingMovieEntry.movieId),
-      format: editingMovieEntry.format,
-      storageId: editingMovieEntry.storageId ? Number(editingMovieEntry.storageId) : null,
-      digitalFormat: isDigital ? (editingMovieEntry.digitalFormat || null) : null,
-      digitalQuality: isDigital ? (editingMovieEntry.digitalQuality || null) : null,
-      editionNotes: editingMovieEntry.editionNotes || null,
-      acquiredAt: editingMovieEntry.acquiredAt || null,
-      store: editingMovieEntry.store || null,
-      price: editingMovieEntry.price !== undefined && editingMovieEntry.price !== null && String(editingMovieEntry.price) !== ''
-        ? Number(editingMovieEntry.price)
-        : null,
-      owner: isDigital ? null : (editingMovieEntry.owner || null),
-      imageUrl: editingMovieEntry.imageUrl?.trim() || null,
-    };
-    if (editingMovieEntry.id) {
-      await mutateOfflineFirst('movie_entries', 'update', { recordId: editingMovieEntry.id, payload });
-    } else {
-      await mutateOfflineFirst('movie_entries', 'create', { payload });
-    }
-    setEditingMovieEntry(null);
-  }
 
   async function saveSeriesEntry(e: React.FormEvent) {
     e.preventDefault();
@@ -757,278 +730,23 @@ export const CollectionView: React.FC<Props> = ({
 
       {/* Edit/Add Movie Entry Modal */}
       {editingMovieEntry && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={saveMovieEntry}
-            className="bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-amber-300">
-                {editingMovieEntry.id ? 'Editar copia de película' : 'Nueva copia de película'}
-              </h3>
-              <button type="button" onClick={() => setEditingMovieEntry(null)} className="text-zinc-400 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm">
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Película</label>
-                <select
-                  value={editingMovieEntry.movieId ?? ''}
-                  onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, movieId: Number(e.target.value) })}
-                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  required
-                >
-                  {sortedMovies.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.title} {m.year ? `(${m.year})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {(() => {
-                const isDigital = (editingMovieEntry.format ?? 'Blu-ray').toLowerCase() === 'digital';
-                const availableStorages = isDigital
-                  ? storageMedia.filter((s) => s.kind !== 'physical_shelf')
-                  : storageMedia.filter((s) => s.kind !== 'hard_drive');
-                return (
-                  <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-zinc-400 mb-1">Formato</label>
-                        <select
-                          value={editingMovieEntry.format ?? 'Blu-ray'}
-                          onChange={(e) => {
-                            const nextFormat = e.target.value;
-                            const nextDigital = nextFormat.toLowerCase() === 'digital';
-                            const currentStorage = editingMovieEntry.storageId
-                              ? storageMap.get(editingMovieEntry.storageId)
-                              : undefined;
-                            const incompatibleStorage = nextDigital
-                              ? currentStorage?.kind === 'physical_shelf'
-                              : currentStorage?.kind === 'hard_drive';
-                            setEditingMovieEntry({
-                              ...editingMovieEntry,
-                              format: nextFormat,
-                              storageId: incompatibleStorage ? null : editingMovieEntry.storageId,
-                            });
-                          }}
-                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                        >
-                          {formatOptions.map((f) => (
-                            <option key={f} value={f}>{f}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs text-zinc-400 mb-1">
-                          {isDigital ? 'Soporte / Disco duro' : 'Soporte físico'}
-                        </label>
-                        <select
-                          value={editingMovieEntry.storageId ?? ''}
-                          onChange={(e) =>
-                            setEditingMovieEntry({
-                              ...editingMovieEntry,
-                              storageId: e.target.value ? Number(e.target.value) : null,
-                            })
-                          }
-                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                        >
-                          <option value="">Sin especificar</option>
-                          {availableStorages.map((s) => (
-                            <option key={s.id} value={s.id}>{s.name}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    {isDigital && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs text-zinc-400 mb-1">Formato digital</label>
-                          <select
-                            value={editingMovieEntry.digitalFormat ?? ''}
-                            onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, digitalFormat: e.target.value || null })}
-                            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                          >
-                            <option value="">N/A</option>
-                            {DIGITAL_FORMAT_OPTIONS.map((f) => (
-                              <option key={f} value={f}>{f}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-zinc-400 mb-1">Calidad digital</label>
-                          <select
-                            value={editingMovieEntry.digitalQuality ?? ''}
-                            onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, digitalQuality: e.target.value || null })}
-                            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                          >
-                            <option value="">N/A</option>
-                            {DIGITAL_QUALITY_OPTIONS.map((q) => (
-                              <option key={q} value={q}>{q}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className={`grid gap-3 ${isDigital ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                      {!isDigital && (
-                        <div>
-                          <label className="block text-xs text-zinc-400 mb-1">Propiedad</label>
-                          <select
-                            value={editingMovieEntry.owner ?? ''}
-                            onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, owner: e.target.value || null })}
-                            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                          >
-                            <option value="">—</option>
-                            {ownerOptions.map((o) => (
-                              <option key={o} value={o}>{o}</option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-                      <div>
-                        <label className="block text-xs text-zinc-400 mb-1">Fecha</label>
-                        <input
-                          type="date"
-                          value={editingMovieEntry.acquiredAt ?? ''}
-                          onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, acquiredAt: e.target.value || null })}
-                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-zinc-400 mb-1">Precio (€)</label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          value={editingMovieEntry.price ?? ''}
-                          onChange={(e) =>
-                            setEditingMovieEntry({
-                              ...editingMovieEntry,
-                              price: e.target.value ? Number(e.target.value) : null,
-                            })
-                          }
-                          className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                        />
-                      </div>
-                    </div>
-                  </>
-                );
-              })()}
-
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Edición / Notas</label>
-                <input
-                  type="text"
-                  value={editingMovieEntry.editionNotes ?? ''}
-                  onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, editionNotes: e.target.value || null })}
-                  placeholder="Ej. Steelbook UK, cofre, HDR10..."
-                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Imagen específica de la copia (URL o galería)</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={editingMovieEntry.imageUrl ?? ''}
-                    onChange={(e) => setEditingMovieEntry({ ...editingMovieEntry, imageUrl: e.target.value || null })}
-                    placeholder="https://... o sube desde galería"
-                    className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  />
-                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0b0d12] border border-[#2a3142] text-zinc-200 hover:border-amber-500/50 cursor-pointer shrink-0">
-                    <Upload className="w-4 h-4 text-amber-400" />
-                    <span className="text-xs">{uploadingImage ? 'Subiendo...' : 'Galería'}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      disabled={uploadingImage}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setUploadError('');
-                        setUploadingImage(true);
-                        try {
-                          const url = await uploadCoverFile(file);
-                          setEditingMovieEntry({ ...editingMovieEntry, imageUrl: url });
-                        } catch (err) {
-                          setUploadError(err instanceof Error ? err.message : 'Error al subir imagen');
-                        } finally {
-                          setUploadingImage(false);
-                        }
-                      }}
-                    />
-                  </label>
-                  {editingMovieEntry.imageUrl && (() => {
-                    const previewSrc = editingMovieEntry.id
-                      ? (getCoverSrc('movie-entry', editingMovieEntry.id, editingMovieEntry.imageUrl) ?? editingMovieEntry.imageUrl)
-                      : editingMovieEntry.imageUrl;
-                    const movieTitle = movieMap.get(editingMovieEntry.movieId ?? 0)?.title ?? 'Imagen de copia';
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => onZoomCover?.(previewSrc, movieTitle)}
-                        className="w-10 h-14 rounded border border-[#232938] hover:border-amber-500/60 hover:scale-105 transition shrink-0 overflow-hidden bg-[#0b0d12]"
-                        title="Ver imagen a tamaño completo"
-                      >
-                        <img
-                          src={previewSrc}
-                          alt="Preview"
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    );
-                  })()}
-                </div>
-                {uploadError && <p className="text-xs text-rose-400 mt-1">{uploadError}</p>}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-2">
-              <div>
-                {editingMovieEntry.id && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const movie = movieMap.get(editingMovieEntry.movieId ?? 0);
-                      setConfirmDelete({
-                        entity: 'movie_entries',
-                        id: editingMovieEntry.id!,
-                        label: `${movie?.title ?? 'esta copia'} (${editingMovieEntry.format ?? ''})`,
-                      });
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-sm hover:bg-rose-500/25"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Eliminar
-                  </button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingMovieEntry(null)}
-                  className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
-                >
-                  <Check className="w-4 h-4" />
-                  Guardar
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
+        <MovieEntryEditModal
+          entry={editingMovieEntry}
+          movies={movies}
+          movieEntries={movieEntries}
+          seriesEntries={seriesEntries}
+          storageMedia={storageMedia}
+          onZoomCover={onZoomCover}
+          onChange={setEditingMovieEntry}
+          onClose={() => setEditingMovieEntry(null)}
+          onRequestDelete={(id, label) =>
+            setConfirmDelete({
+              entity: 'movie_entries',
+              id,
+              label,
+            })
+          }
+        />
       )}
 
       {/* Edit/Add Series Entry Modal */}

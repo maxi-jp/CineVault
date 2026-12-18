@@ -155,6 +155,13 @@ CREATE INDEX IF NOT EXISTS idx_watchlist_status ON watchlist_entries(status);
 
 ALTER TABLE movie_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE series_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+CREATE TABLE IF NOT EXISTS processed_mutations (
+  client_mutation_id TEXT PRIMARY KEY,
+  entity TEXT NOT NULL,
+  action TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
 `;
 
 export async function initDatabase(opts?: { inMemory?: boolean; pgliteDir?: string }): Promise<AppDatabase> {

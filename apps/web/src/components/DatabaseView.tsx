@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   Archive,
   Trash2,
+  CheckCircle2,
 } from 'lucide-react';
 import { STORAGE_KIND_OPTIONS, type StorageKind } from '@movies-db/shared';
 import type {
@@ -20,9 +21,11 @@ import type {
   MovieEntryRow,
   SeriesEntryRow,
   StorageMediaRow,
+  WatchlistEntryRow,
 } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
+import { CoverImage } from './CoverImage';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -34,6 +37,7 @@ interface Props {
   movieEntries: MovieEntryRow[];
   seriesEntries: SeriesEntryRow[];
   storageMedia: StorageMediaRow[];
+  watchlist: WatchlistEntryRow[];
   selectedStorageId: number | null;
   onSelectStorage: (id: number | null) => void;
   allowCatalogDelete?: boolean;
@@ -52,6 +56,7 @@ export const DatabaseView: React.FC<Props> = ({
   movieEntries,
   seriesEntries,
   storageMedia,
+  watchlist,
   selectedStorageId,
   onSelectStorage,
   allowCatalogDelete = false,
@@ -81,6 +86,22 @@ export const DatabaseView: React.FC<Props> = ({
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
+
+  const watchedMovieIds = useMemo(() => {
+    const set = new Set<number>();
+    for (const w of watchlist) {
+      if (w.mediaType === 'movie' && w.movieId && w.status === 'watched') set.add(w.movieId);
+    }
+    return set;
+  }, [watchlist]);
+
+  const watchedSeriesIds = useMemo(() => {
+    const set = new Set<number>();
+    for (const w of watchlist) {
+      if (w.mediaType === 'series' && w.seriesId && w.status === 'watched') set.add(w.seriesId);
+    }
+    return set;
+  }, [watchlist]);
 
   const filteredMovies = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -271,12 +292,13 @@ export const DatabaseView: React.FC<Props> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {filteredMovies.slice(0, 150).map((m) => {
             const thumb = getCoverSrc('movie', m.id, m.coverUrl);
+            const isWatched = m.watched || watchedMovieIds.has(m.id);
             return (
             <div
               key={m.id}
               className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
-              <CardCoverBackground src={thumb} />
+              <CardCoverBackground kind="movie" recordId={m.id} url={m.coverUrl} />
               <div className="relative z-10 flex items-stretch justify-between gap-3.5">
                 {thumb && (
                   <button
@@ -285,10 +307,11 @@ export const DatabaseView: React.FC<Props> = ({
                     className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
                     title="Ver portada a tamaño completo"
                   >
-                    <img
-                      src={thumb}
+                    <CoverImage
+                      kind="movie"
+                      recordId={m.id}
+                      url={m.coverUrl}
                       alt={m.title}
-                      loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
                   </button>
@@ -296,6 +319,11 @@ export const DatabaseView: React.FC<Props> = ({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{m.title}</h3>
+                  {isWatched && (
+                    <span className="inline-flex items-center text-emerald-400 shrink-0" title="Vista">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    </span>
+                  )}
                   {showDbIds && (
                     <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{m.id}</span>
                   )}
@@ -344,12 +372,13 @@ export const DatabaseView: React.FC<Props> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {filteredSeries.slice(0, 150).map((s) => {
             const thumb = getCoverSrc('series', s.id, s.coverUrl);
+            const isWatched = s.watchedStatus === 'yes' || watchedSeriesIds.has(s.id);
             return (
             <div
               key={s.id}
               className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
-              <CardCoverBackground src={thumb} />
+              <CardCoverBackground kind="series" recordId={s.id} url={s.coverUrl} />
               <div className="relative z-10 flex items-stretch justify-between gap-3.5">
                 {thumb && (
                   <button
@@ -358,10 +387,11 @@ export const DatabaseView: React.FC<Props> = ({
                     className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
                     title="Ver portada a tamaño completo"
                   >
-                    <img
-                      src={thumb}
+                    <CoverImage
+                      kind="series"
+                      recordId={s.id}
+                      url={s.coverUrl}
                       alt={s.title}
-                      loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
                   </button>
@@ -369,6 +399,11 @@ export const DatabaseView: React.FC<Props> = ({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{s.title}</h3>
+                  {isWatched && (
+                    <span className="inline-flex items-center text-emerald-400 shrink-0" title="Vista">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    </span>
+                  )}
                   {showDbIds && (
                     <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{s.id}</span>
                   )}

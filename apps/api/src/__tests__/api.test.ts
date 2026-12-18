@@ -125,4 +125,70 @@ describe('CineVault API integration', () => {
     expect(getRes.statusCode).toBe(200);
     expect(getRes.headers['content-type']).toBe('image/webp');
   });
+
+  it('supports ETag/304 on snapshot and idempotent negative-ID remapping on sync/push', async () => {
+    const snap1 = await app.inject({ method: 'GET', url: '/api/sync/snapshot' });
+    expect(snap1.statusCode).toBe(200);
+    const etag1 = snap1.headers.etag as string;
+    expect(etag1).toMatch(/^"snap-\d+"$/);
+
+    const snap304 = await app.inject({
+      method: 'GET',
+      url: '/api/sync/snapshot',
+      headers: { 'if-none-match': etag1 },
+    });
+    expect(snap304.statusCode).toBe(304);
+
+    // Push chained offline mutations: create movie (-101), create movie_entry (-202) referencing -101, then update -202
+    const batch = {
+      mutations: [
+        {
+          id: 'mut-chain-1',
+          entity: 'movies',
+          action: 'create',
+          tempId: -101,
+          payload: { title: 'Dune', year: 2021, genres: ['Sci-Fi'], watched: false },
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'mut-chain-2',
+          entity: 'movie_entries',
+          action: 'create',
+          tempId: -202,
+          payload: { movieId: -101, format: 'UHD Blu-ray' },
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'mut-chain-3',
+          entity: 'movie_entries',
+          action: 'update',
+          recordId: -202,
+          payload: { editionNotes: 'Steelbook' },
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+
+    const push1 = await app.inject({ method: 'POST', url: '/api/sync/push', payload: batch });
+    expect(push1.statusCode).toBe(200);
+    expect(push1.json().appliedIds).toEqual(['mut-chain-1', 'mut-chain-2', 'mut-chain-3']);
+
+    // Replay same batch -> idempotent skip via processed_mutations
+    const push2 = await app.inject({ method: 'POST', url: '/api/sync/push', payload: batch });
+    expect(push2.statusCode).toBe(200);
+    expect(push2.json().appliedIds).toEqual(['mut-chain-1', 'mut-chain-2', 'mut-chain-3']);
+
+    const snap2 = await app.inject({
+      method: 'GET',
+      url: '/api/sync/snapshot',
+      headers: { 'if-none-match': etag1 },
+    });
+    expect(snap2.statusCode).toBe(200);
+    const dune = snap2.json().movies.find((m: any) => m.title === 'Dune');
+    expect(dune).toBeDefined();
+    expect(dune.id).toBeGreaterThan(0);
+    const duneEntries = snap2.json().movieEntries.filter((e: any) => e.movieId === dune.id);
+    expect(duneEntries).toHaveLength(1);
+    expect(duneEntries[0].editionNotes).toBe('Steelbook');
+  });
 });

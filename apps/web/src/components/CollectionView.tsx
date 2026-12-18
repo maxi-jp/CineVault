@@ -38,6 +38,7 @@ import type {
 } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc, uploadCoverFile } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
+import { CoverImage } from './CoverImage';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -520,9 +521,10 @@ export const CollectionView: React.FC<Props> = ({
       {subTab === 'movies' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredMovies.slice(0, 150).map(({ entry, movie, storage }) => {
-            const thumb =
-              getCoverSrc('movie-entry', entry.id, entry.imageUrl) ??
-              (movie ? getCoverSrc('movie', movie.id, movie.coverUrl) : null);
+            const coverKind = entry.imageUrl ? 'movie-entry' : 'movie';
+            const coverRecordId = entry.imageUrl ? entry.id : (movie?.id ?? entry.id);
+            const coverRawUrl = entry.imageUrl ?? movie?.coverUrl ?? null;
+            const thumb = getCoverSrc(coverKind, coverRecordId, coverRawUrl);
             const watchEntry = movie ? movieWatchMap.get(movie.id) : undefined;
             const isWatched = Boolean(movie?.watched || watchEntry?.status === 'watched');
             return (
@@ -530,7 +532,7 @@ export const CollectionView: React.FC<Props> = ({
               key={entry.id}
               className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
-              <CardCoverBackground src={thumb} />
+              <CardCoverBackground kind={coverKind} recordId={coverRecordId} url={coverRawUrl} />
               <div className="relative z-10 flex items-stretch gap-3.5 h-full">
                 {thumb && (
                   <button
@@ -539,10 +541,11 @@ export const CollectionView: React.FC<Props> = ({
                     className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
                     title="Ver portada a tamaño completo"
                   >
-                    <img
-                      src={thumb}
+                    <CoverImage
+                      kind={coverKind}
+                      recordId={coverRecordId}
+                      url={coverRawUrl}
                       alt={movie?.title ?? ''}
-                      loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
                   </button>
@@ -648,9 +651,10 @@ export const CollectionView: React.FC<Props> = ({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredSeries.slice(0, 150).map(({ entry, serie, storage }) => {
-            const thumb =
-              getCoverSrc('series-entry', entry.id, entry.imageUrl) ??
-              (serie ? getCoverSrc('series', serie.id, serie.coverUrl) : null);
+            const coverKind = entry.imageUrl ? 'series-entry' : 'series';
+            const coverRecordId = entry.imageUrl ? entry.id : (serie?.id ?? entry.id);
+            const coverRawUrl = entry.imageUrl ?? serie?.coverUrl ?? null;
+            const thumb = getCoverSrc(coverKind, coverRecordId, coverRawUrl);
             const watchEntry = serie ? seriesWatchMap.get(serie.id) : undefined;
             const isWatched = Boolean(serie?.watchedStatus === 'yes' || watchEntry?.status === 'watched');
             return (
@@ -658,7 +662,7 @@ export const CollectionView: React.FC<Props> = ({
               key={entry.id}
               className="relative overflow-hidden bg-[#131720] border border-[#232938] hover:border-amber-500/30 rounded-xl p-3.5 transition"
             >
-              <CardCoverBackground src={thumb} />
+              <CardCoverBackground kind={coverKind} recordId={coverRecordId} url={coverRawUrl} />
               <div className="relative z-10 flex items-stretch gap-3.5 h-full">
                 {thumb && (
                   <button
@@ -667,10 +671,11 @@ export const CollectionView: React.FC<Props> = ({
                     className="w-16 sm:w-20 shrink-0 flex items-center justify-center rounded-md overflow-hidden hover:scale-105 transition"
                     title="Ver portada a tamaño completo"
                   >
-                    <img
-                      src={thumb}
+                    <CoverImage
+                      kind={coverKind}
+                      recordId={coverRecordId}
+                      url={coverRawUrl}
                       alt={serie?.title ?? ''}
-                      loading="lazy"
                       className="h-24 sm:h-28 w-full object-contain rounded-md shadow-md"
                     />
                   </button>

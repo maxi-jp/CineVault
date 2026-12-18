@@ -39,6 +39,7 @@ Technical context and conventions for **CineVault** (`movies_db`).
 5. `series_entries`: Owned series seasons (`series_id` FK, `season_label`, `episode_count`, `format`, `storage_id` FK, `digital_format`, `digital_quality`, `technical_notes`, `acquired_at`, `store`, `image_url`).
 6. `watchlist_entries`: Watch backlog (`media_type`: `movie` | `series`, `movie_id`/`series_id` FK, `status`: `to_watch` | `watching` | `watched` | `dropped`, `added_at`, `watched_at`, `watched_date_text`, `rating`, `review`, `last_season`, `last_episode`, `progress_note`, `source_note`, `priority`).
 7. `wanted_items`: Wanted list (`media_type`, `movie_id`/`series_id` FK, `title`, `wanted_type`: `download` | `buy`, `fulfilled`, `notes`, `added_at`).
+8. `processed_mutations`: Sync idempotency log (`client_mutation_id` PK, `entity`, `action`, `created_at`).
 
 ---
 
@@ -46,8 +47,8 @@ Technical context and conventions for **CineVault** (`movies_db`).
 
 - **API Routes**:
   - `GET /api/health`
-  - `GET /api/sync/snapshot` (returns all tables + `version`)
-  - `POST /api/sync/push` (applies queued offline `mutations`)
+  - `GET /api/sync/snapshot` (returns all tables + `version`, supports `ETag` / `If-None-Match` `304`, backed by `onResponse` `bumpDataVersion()`)
+  - `POST /api/sync/push` (idempotent via `processed_mutations`, sequentially remaps negative `tempId`s and FKs)
   - Standard CRUD (`GET`, `POST`, `PATCH /:id`, `DELETE /:id`) on `/api/storage`, `/api/movies`, `/api/series`, `/api/movie-entries`, `/api/series-entries`, `/api/watchlist`, `/api/wanted`.
   - `GET /api/storage/:id/items` (returns `movieEntries` and `seriesEntries` for a specific storage medium).
   - `GET /api/covers/:kind/:id` (`movie` | `series` | `movie-entry` | `series-entry`): serves & caches WebP covers in `apps/api/data/covers/` via `sharp`.
@@ -56,7 +57,8 @@ Technical context and conventions for **CineVault** (`movies_db`).
 - **Client (`apps/web/src/services/syncService.ts` + `db/localDb.ts`)**:
   - Views read reactively from IndexedDB (`cinevault_offline_db`) via `useLiveQuery`.
   - Navigation uses hash routing (`apps/web/src/hooks/useHashRoute.ts`) for tabs, sub-tabs, and storage drive inspection; `useModalHistory.ts` pushes a LIFO history state for open modals/lightboxes so the browser/mobile Back button closes the topmost modal first.
-  - `mutateOfflineFirst` attempts the API first (using `cinevault_api_url` in `localStorage` or same-origin); on network failure, it applies optimistic updates to Dexie and queues the mutation in `syncQueue` for the next `syncFromServer()`.
+  - `mutateOfflineFirst` attempts the API first (using `cinevault_api_url` in `localStorage` or same-origin); on network failure (or negative temp IDs), it applies optimistic updates to Dexie and queues the mutation in `syncQueue` with a negative `tempId` for `syncFromServer()`, which enforces strict push-before-pull using a single-flight `flushInFlight` mutex and `ETag` caching.
+  - `uploadCoverFile` pre-scales images on `<canvas>` (`1200px` max, WebP `0.88`) before `POST /api/covers/upload`; `CoverImage.tsx` handles 3-stage `onError` fallback (proxy WebP → direct URL → hidden).
   - `vite.config.ts` sets `envDir: '../../'` to share the monorepo root `.env`.
 
 ---

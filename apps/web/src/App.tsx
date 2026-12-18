@@ -207,6 +207,7 @@ export function App() {
             movieEntries={movieEntries}
             seriesEntries={seriesEntries}
             storageMedia={storageMedia}
+            watchlist={watchlist}
             selectedStorageId={selectedStorageId}
             onSelectStorage={(id) => {
               if (id) {

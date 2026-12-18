@@ -131,3 +131,10 @@ export const wantedItems = pgTable('wanted_items', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
+
+export const processedMutations = pgTable('processed_mutations', {
+  clientMutationId: text('client_mutation_id').primaryKey(),
+  entity: text('entity').notNull(),
+  action: text('action').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

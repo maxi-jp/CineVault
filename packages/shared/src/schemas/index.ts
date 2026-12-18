@@ -174,6 +174,7 @@ export const SyncMutationSchema = z.object({
   entity: z.enum(['movies', 'series', 'storage_media', 'movie_entries', 'series_entries', 'watchlist_entries', 'wanted_items']),
   action: z.enum(['create', 'update', 'delete']),
   recordId: z.number().int().optional(),
+  tempId: z.number().int().negative().optional(),
   payload: z.record(z.unknown()).optional(),
   createdAt: z.string(),
 });

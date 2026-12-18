@@ -2,6 +2,7 @@ import type { SyncMutation } from '@movies-db/shared';
 import { localDb } from '../db/localDb';
 
 const API_URL_STORAGE_KEY = 'cinevault_api_url';
+const SNAPSHOT_ETAG_KEY = 'cinevault_snapshot_etag';
 
 export function getApiBaseUrl(): string {
   const saved = localStorage.getItem(API_URL_STORAGE_KEY);
@@ -15,9 +16,10 @@ export function setApiBaseUrl(url: string): void {
   } else {
     localStorage.setItem(API_URL_STORAGE_KEY, cleaned);
   }
+  localStorage.removeItem(SNAPSHOT_ETAG_KEY);
 }
 
-function apiUrl(path: string): string {
+export function apiUrl(path: string): string {
   return `${getApiBaseUrl()}${path}`;
 }
 
@@ -31,7 +33,7 @@ export function getCoverSrc(
   if (clean.startsWith('/api/covers/uploaded/')) {
     return apiUrl(clean);
   }
-  if (clean.startsWith('data:')) return clean;
+  if (clean.startsWith('/api/') || clean.startsWith('data:')) return clean;
   if (id > 0) {
     return apiUrl(`/api/covers/${kind}/${id}?u=${encodeURIComponent(clean)}`);
   }
@@ -41,8 +43,32 @@ export function getCoverSrc(
 export async function uploadCoverFile(file: File): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+    reader.onload = () => {
+      const rawResult = String(reader.result ?? '');
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1200;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const scale = maxDim / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawResult);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/webp', 0.88));
+      };
+      img.onerror = () => resolve(rawResult);
+      img.src = rawResult;
+    };
     reader.readAsDataURL(file);
   });
 
@@ -87,49 +113,89 @@ export async function lookupMovieMetadata(
 
 export async function checkApiHealth(): Promise<boolean> {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(apiUrl('/api/health'), { signal: controller.signal });
-    clearTimeout(timer);
+    const res = await fetch(apiUrl('/api/health'), {
+      signal: AbortSignal.timeout(3500),
+    });
     return res.ok;
   } catch {
     return false;
   }
 }
 
+let flushInFlight: Promise<{ pushed: number; remaining: number }> | null = null;
+
 export async function pushPendingMutations(): Promise<{ pushed: number; remaining: number }> {
-  const queued = await localDb.syncQueue.orderBy('createdAt').toArray();
-  if (queued.length === 0) return { pushed: 0, remaining: 0 };
+  if (flushInFlight) return flushInFlight;
 
-  const res = await fetch(apiUrl('/api/sync/push'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mutations: queued }),
-  });
+  flushInFlight = (async () => {
+    const queued = await localDb.syncQueue.orderBy('createdAt').toArray();
+    if (queued.length === 0) return { pushed: 0, remaining: 0 };
 
-  if (!res.ok) {
-    throw new Error(`Error al sincronizar (${res.status})`);
+    const res = await fetch(apiUrl('/api/sync/push'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mutations: queued }),
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Error al sincronizar (${res.status})`);
+    }
+
+    const data = (await res.json()) as {
+      appliedIds?: string[];
+      results?: Array<{ id: string; ok: boolean }>;
+    };
+    const succeededIds =
+      data.appliedIds ?? (data.results ?? []).filter((r) => r.ok).map((r) => r.id);
+
+    if (succeededIds.length > 0) {
+      await localDb.syncQueue.bulkDelete(succeededIds);
+    }
+    const remaining = await localDb.syncQueue.count();
+    return { pushed: succeededIds.length, remaining };
+  })();
+
+  try {
+    return await flushInFlight;
+  } finally {
+    flushInFlight = null;
   }
-
-  const data = (await res.json()) as { results: Array<{ id: string; ok: boolean }> };
-  const succeededIds = data.results.filter((r) => r.ok).map((r) => r.id);
-  if (succeededIds.length > 0) {
-    await localDb.syncQueue.bulkDelete(succeededIds);
-  }
-  const remaining = await localDb.syncQueue.count();
-  return { pushed: succeededIds.length, remaining };
 }
 
-export async function syncFromServer(): Promise<{ syncedAt: string; online: boolean }> {
+export async function syncFromServer(): Promise<{
+  syncedAt: string;
+  online: boolean;
+  unchanged?: boolean;
+}> {
   try {
-    // Push any local offline edits first
-    await pushPendingMutations();
+    // Push-before-Pull: always flush queued offline mutations before pulling snapshot
+    const pushRes = await pushPendingMutations();
+    if (pushRes.pushed > 0) {
+      localStorage.removeItem(SNAPSHOT_ETAG_KEY);
+    }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-    const res = await fetch(apiUrl('/api/sync/snapshot'), { signal: controller.signal });
-    clearTimeout(timer);
+    const prevEtag = localStorage.getItem(SNAPSHOT_ETAG_KEY);
+    const res = await fetch(apiUrl('/api/sync/snapshot'), {
+      headers: prevEtag ? { 'If-None-Match': prevEtag } : undefined,
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (res.status === 304) {
+      const last = await localDb.meta.get('lastSyncedAt');
+      return {
+        syncedAt: last?.value ?? new Date().toISOString(),
+        online: true,
+        unchanged: true,
+      };
+    }
+
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const newEtag = res.headers.get('etag');
+    if (newEtag) {
+      localStorage.setItem(SNAPSHOT_ETAG_KEY, newEtag);
+    }
 
     const snap = await res.json();
     await localDb.transaction(
@@ -211,79 +277,90 @@ export async function mutateOfflineFirst<T extends { id: number }>(
 ): Promise<{ synced: boolean; record?: T }> {
   const table = getDexieTable(entity) as any;
   const endpoint = endpointMap[entity];
+  const hasNegativeRefs =
+    (opts.recordId !== undefined && opts.recordId < 0) ||
+    Object.values(opts.payload ?? {}).some((v) => typeof v === 'number' && v < 0);
 
-  try {
-    if (action === 'create' && opts.payload) {
-      const res = await fetch(apiUrl(endpoint), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(opts.payload),
-      });
-      if (!res.ok) throw new Error('API create failed');
-      const created = (await res.json()) as T;
-      await table.put(created);
-      return { synced: true, record: created };
+  if (navigator.onLine && !hasNegativeRefs) {
+    try {
+      if (action === 'create' && opts.payload) {
+        const res = await fetch(apiUrl(endpoint), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(opts.payload),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) throw new Error('API create failed');
+        const created = (await res.json()) as T;
+        await table.put(created);
+        return { synced: true, record: created };
+      }
+      if (action === 'update' && opts.recordId && opts.payload) {
+        const res = await fetch(apiUrl(`${endpoint}/${opts.recordId}`), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(opts.payload),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) throw new Error('API update failed');
+        const updated = (await res.json()) as T;
+        await table.put(updated);
+        return { synced: true, record: updated };
+      }
+      if (action === 'delete' && opts.recordId) {
+        const res = await fetch(apiUrl(`${endpoint}/${opts.recordId}`), {
+          method: 'DELETE',
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) throw new Error('API delete failed');
+        await table.delete(opts.recordId);
+        return { synced: true };
+      }
+    } catch {
+      // Fall through to offline optimistic write + syncQueue
     }
-    if (action === 'update' && opts.recordId && opts.payload) {
-      const res = await fetch(apiUrl(`${endpoint}/${opts.recordId}`), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(opts.payload),
-      });
-      if (!res.ok) throw new Error('API update failed');
-      const updated = (await res.json()) as T;
-      await table.put(updated);
-      return { synced: true, record: updated };
-    }
-    if (action === 'delete' && opts.recordId) {
-      const res = await fetch(apiUrl(`${endpoint}/${opts.recordId}`), {
-        method: 'DELETE',
-      });
-      if (!res.ok) throw new Error('API delete failed');
-      await table.delete(opts.recordId);
-      return { synced: true };
-    }
-  } catch {
-    // Offline fallback: apply optimistically in IndexedDB + queue mutation
-    const mutId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    if (action === 'create' && opts.payload) {
-      const tempId = -Math.floor(Date.now() % 1000000000);
-      const localRecord = { id: tempId, ...opts.payload } as T;
-      await table.put(localRecord);
-      await localDb.syncQueue.put({
-        id: mutId,
-        entity,
-        action: 'create',
-        payload: opts.payload,
-        createdAt: new Date().toISOString(),
-      });
-      return { synced: false, record: localRecord };
-    }
-    if (action === 'update' && opts.recordId && opts.payload) {
-      const existing = await table.get(opts.recordId);
-      const updated = { ...(existing ?? { id: opts.recordId }), ...opts.payload } as T;
-      await table.put(updated);
-      await localDb.syncQueue.put({
-        id: mutId,
-        entity,
-        action: 'update',
-        recordId: opts.recordId,
-        payload: opts.payload,
-        createdAt: new Date().toISOString(),
-      });
-      return { synced: false, record: updated };
-    }
-    if (action === 'delete' && opts.recordId) {
-      await table.delete(opts.recordId);
-      await localDb.syncQueue.put({
-        id: mutId,
-        entity,
-        action: 'delete',
-        recordId: opts.recordId,
-        createdAt: new Date().toISOString(),
-      });
-      return { synced: false };
-    }
+  }
+
+  // Offline fallback: apply optimistically in IndexedDB + queue mutation with tempId
+  const mutId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  if (action === 'create' && opts.payload) {
+    const tempId = -Math.floor(Math.random() * 1_000_000) - 1;
+    const localRecord = { id: tempId, ...opts.payload } as T;
+    await table.put(localRecord);
+    await localDb.syncQueue.put({
+      id: mutId,
+      entity,
+      action: 'create',
+      tempId,
+      payload: opts.payload,
+      createdAt: new Date().toISOString(),
+    });
+    return { synced: false, record: localRecord };
+  }
+  if (action === 'update' && opts.recordId !== undefined && opts.payload) {
+    const existing = await table.get(opts.recordId);
+    const updated = { ...(existing ?? { id: opts.recordId }), ...opts.payload } as T;
+    await table.put(updated);
+    await localDb.syncQueue.put({
+      id: mutId,
+      entity,
+      action: 'update',
+      recordId: opts.recordId,
+      payload: opts.payload,
+      createdAt: new Date().toISOString(),
+    });
+    return { synced: false, record: updated };
+  }
+  if (action === 'delete' && opts.recordId !== undefined) {
+    await table.delete(opts.recordId);
+    await localDb.syncQueue.put({
+      id: mutId,
+      entity,
+      action: 'delete',
+      recordId: opts.recordId,
+      createdAt: new Date().toISOString(),
+    });
+    return { synced: false };
   }
   return { synced: false };
 }

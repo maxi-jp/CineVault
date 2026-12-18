@@ -5,7 +5,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import compress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
-import { initDatabase, getDataVersion } from './db/client.js';
+import { initDatabase, getDataVersion, bumpDataVersion } from './db/client.js';
 import { syncRoutes } from './routes/sync.js';
 import { crudRoutes } from './routes/crud.js';
 import { coverRoutes } from './routes/covers.js';
@@ -19,6 +19,17 @@ export async function buildApp(opts?: { inMemoryDb?: boolean }): Promise<Fastify
   const app = Fastify({ logger: false });
   await app.register(cors, { origin: true });
   await app.register(compress);
+
+  app.addHook('onResponse', async (req, reply) => {
+    if (
+      req.method !== 'GET' &&
+      req.method !== 'HEAD' &&
+      req.method !== 'OPTIONS' &&
+      reply.statusCode < 400
+    ) {
+      bumpDataVersion();
+    }
+  });
 
   app.get('/api/health', async () => ({
     status: 'ok',

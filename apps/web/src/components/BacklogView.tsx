@@ -23,6 +23,7 @@ import {
 import type { MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { CoverImage } from './CoverImage';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 
@@ -328,10 +329,11 @@ export const BacklogView: React.FC<Props> = ({
                     className="w-11 h-16 shrink-0 rounded-md overflow-hidden hover:scale-105 transition bg-[#0b0d12]"
                     title="Ver portada a tamaño completo"
                   >
-                    <img
-                      src={thumb}
+                    <CoverImage
+                      kind={w.mediaType === 'movie' ? 'movie' : 'series'}
+                      recordId={movie?.id ?? serie?.id ?? 0}
+                      url={movie?.coverUrl ?? serie?.coverUrl}
                       alt={title}
-                      loading="lazy"
                       className="w-full h-full object-cover rounded-md border border-[#232938]"
                     />
                   </button>

@@ -8,8 +8,13 @@ interface ModalEntry {
 
 const modalStack: ModalEntry[] = [];
 let listenerAttached = false;
+let pendingBackPops = 0;
 
 function handlePopState() {
+  if (pendingBackPops > 0) {
+    pendingBackPops -= 1;
+    return;
+  }
   const top = modalStack[modalStack.length - 1];
   if (!top) return;
   top.poppedByHistory = true;
@@ -50,6 +55,7 @@ export function useModalHistory(isOpen: boolean, onClose: () => void): void {
         modalStack.splice(idx, 1);
       }
       if (!entry.poppedByHistory && window.history.state?.__cvModal === entry.id) {
+        pendingBackPops += 1;
         window.history.back();
       }
     };

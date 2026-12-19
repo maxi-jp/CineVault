@@ -990,8 +990,10 @@ export const CollectionView: React.FC<Props> = ({
                         className="w-10 h-14 rounded border border-[#232938] hover:border-amber-500/60 hover:scale-105 transition shrink-0 overflow-hidden bg-[#0b0d12]"
                         title="Ver imagen a tamaño completo"
                       >
-                        <img
-                          src={previewSrc}
+                        <CoverImage
+                          kind="series-entry"
+                          recordId={editingSeriesEntry.id ?? 0}
+                          url={editingSeriesEntry.imageUrl}
                           alt="Preview"
                           className="w-full h-full object-cover"
                         />

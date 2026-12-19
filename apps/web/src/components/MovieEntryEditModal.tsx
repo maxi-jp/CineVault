@@ -13,6 +13,7 @@ import type {
 import { getCoverSrc, mutateOfflineFirst, uploadCoverFile } from '../services/syncService';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
+import { CoverImage } from './CoverImage';
 import {
   buildDigitalFormatOptions,
   buildDigitalQualityOptions,
@@ -416,7 +417,13 @@ export const MovieEntryEditModal: React.FC<Props> = ({
                       className="w-10 h-14 rounded border border-[#232938] hover:border-amber-500/60 hover:scale-105 transition shrink-0 overflow-hidden bg-[#0b0d12]"
                       title="Ver imagen a tamaño completo"
                     >
-                      <img src={previewSrc} alt="Preview" className="w-full h-full object-cover" />
+                      <CoverImage
+                        kind="movie-entry"
+                        recordId={entry.id ?? 0}
+                        url={entry.imageUrl}
+                        alt="Preview"
+                        className="w-full h-full object-cover"
+                      />
                     </button>
                   );
                 })()}

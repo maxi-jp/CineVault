@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS series_entries (
   legacy_id INTEGER,
   series_id INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,
   season_label TEXT NOT NULL,
+  season_year INTEGER,
   episode_count INTEGER,
   format TEXT NOT NULL DEFAULT 'digital',
   storage_id INTEGER REFERENCES storage_media(id) ON DELETE SET NULL,
@@ -155,6 +156,7 @@ CREATE INDEX IF NOT EXISTS idx_watchlist_status ON watchlist_entries(status);
 
 ALTER TABLE movie_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE series_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE series_entries ADD COLUMN IF NOT EXISTS season_year INTEGER;
 
 CREATE TABLE IF NOT EXISTS processed_mutations (
   client_mutation_id TEXT PRIMARY KEY,

@@ -40,6 +40,7 @@ import { MovieEntryEditModal } from './MovieEntryEditModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
+import { getSeasonDisplayYear } from '../utils/seriesYear';
 
 interface Props {
   movies: MovieRow[];
@@ -279,7 +280,7 @@ export const CollectionView: React.FC<Props> = ({
     list.sort((a, b) => {
       let cmp = 0;
       if (sortField === 'year') {
-        cmp = (a.serie?.startYear ?? 0) - (b.serie?.startYear ?? 0);
+        cmp = (getSeasonDisplayYear(a.entry, a.serie) ?? 0) - (getSeasonDisplayYear(b.entry, b.serie) ?? 0);
       } else if (sortField === 'acquiredAt') {
         cmp = (a.entry.acquiredAt ?? '').localeCompare(b.entry.acquiredAt ?? '');
       } else if (sortField === 'storage') {
@@ -307,6 +308,7 @@ export const CollectionView: React.FC<Props> = ({
     const payload = {
       seriesId: Number(editingSeriesEntry.seriesId),
       seasonLabel: editingSeriesEntry.seasonLabel,
+      seasonYear: editingSeriesEntry.seasonYear ? Number(editingSeriesEntry.seasonYear) : null,
       episodeCount: editingSeriesEntry.episodeCount ? Number(editingSeriesEntry.episodeCount) : null,
       format: editingSeriesEntry.format || 'digital',
       storageId: editingSeriesEntry.storageId ? Number(editingSeriesEntry.storageId) : null,
@@ -682,7 +684,7 @@ export const CollectionView: React.FC<Props> = ({
                   <p className="text-xs text-zinc-400 truncate">
                     {[
                       entry.episodeCount ? `${entry.episodeCount} ep.` : null,
-                      serie?.startYear,
+                      getSeasonDisplayYear(entry, serie),
                       serie?.platform,
                     ]
                       .filter(Boolean)
@@ -826,7 +828,7 @@ export const CollectionView: React.FC<Props> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1">Temporada</label>
                   <input
@@ -835,6 +837,23 @@ export const CollectionView: React.FC<Props> = ({
                     onChange={(e) => setEditingSeriesEntry({ ...editingSeriesEntry, seasonLabel: e.target.value })}
                     className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                     required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Año</label>
+                  <input
+                    type="number"
+                    min={1920}
+                    max={2100}
+                    placeholder="Ej. 2024"
+                    value={editingSeriesEntry.seasonYear ?? ''}
+                    onChange={(e) =>
+                      setEditingSeriesEntry({
+                        ...editingSeriesEntry,
+                        seasonYear: e.target.value ? Number(e.target.value) : null,
+                      })
+                    }
+                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                   />
                 </div>
                 <div>

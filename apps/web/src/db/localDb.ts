@@ -65,6 +65,7 @@ export interface SeriesEntryRow {
   legacyId?: number | null;
   seriesId: number;
   seasonLabel: string;
+  seasonYear?: number | null;
   episodeCount?: number | null;
   format: string;
   storageId?: number | null;

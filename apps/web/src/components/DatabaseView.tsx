@@ -32,6 +32,7 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
+import { getSeasonDisplayYear } from '../utils/seriesYear';
 
 interface Props {
   movies: MovieRow[];
@@ -779,7 +780,7 @@ export const DatabaseView: React.FC<Props> = ({
               .join(' · ')
           : [
               inspectingEntry.entry.episodeCount ? `${inspectingEntry.entry.episodeCount} ep.` : null,
-              inspectingEntry.serie.startYear,
+              getSeasonDisplayYear(inspectingEntry.entry, inspectingEntry.serie),
               inspectingEntry.serie.platform,
             ]
               .filter(Boolean)

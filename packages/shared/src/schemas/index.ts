@@ -124,6 +124,7 @@ export type MovieEntryInput = z.infer<typeof MovieEntryInputSchema>;
 export const SeriesEntryInputSchema = z.object({
   seriesId: z.number().int().positive(),
   seasonLabel: z.string().min(1).max(40),
+  seasonYear: z.number().int().min(1920).max(2100).nullable().optional(),
   episodeCount: z.number().int().min(0).max(1000).nullable().optional(),
   format: z.string().min(1).max(100).default('digital'),
   storageId: z.number().int().positive().nullable().optional(),

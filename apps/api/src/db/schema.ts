@@ -85,6 +85,7 @@ export const seriesEntries = pgTable('series_entries', {
     .notNull()
     .references(() => series.id, { onDelete: 'cascade' }),
   seasonLabel: text('season_label').notNull(),
+  seasonYear: integer('season_year'),
   episodeCount: integer('episode_count'),
   format: text('format').notNull().default('digital'),
   storageId: integer('storage_id').references(() => storageMedia.id, { onDelete: 'set null' }),

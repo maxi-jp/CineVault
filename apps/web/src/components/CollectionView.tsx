@@ -653,9 +653,11 @@ export const CollectionView: React.FC<Props> = ({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <h3 className="font-semibold text-zinc-100 truncate">
-                      {serie?.title}{' '}
-                      <span className="text-amber-400 font-medium text-sm">· T{entry.seasonLabel}</span>
+                      {serie?.title}
                     </h3>
+                    <span className="text-amber-400 font-medium text-sm shrink-0">
+                      · T{entry.seasonLabel}
+                    </span>
                     {isWatched && (
                       <span
                         className="inline-flex items-center text-emerald-400 shrink-0"

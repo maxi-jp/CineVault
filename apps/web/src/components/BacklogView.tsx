@@ -398,21 +398,23 @@ export const BacklogView: React.FC<Props> = ({
                     {w.lastSeason != null && w.lastEpisode == null
                       ? `T${w.lastSeason} completa`
                       : `${w.lastSeason != null ? `T${w.lastSeason} · ` : ''}Ep. ${w.lastEpisode}`}
-                    <button
-                      onClick={() => bumpEpisode(w, 1)}
-                      className="ml-0.5 px-1 rounded bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 font-bold"
-                      title="Siguiente episodio"
-                    >
-                      +1
-                    </button>
                     {w.lastEpisode != null && (
-                      <button
-                        onClick={() => markSeasonComplete(w)}
-                        className="px-1 rounded bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-200 font-semibold"
-                        title="Marcar temporada como completa"
-                      >
-                        T✓
-                      </button>
+                      <>
+                        <button
+                          onClick={() => bumpEpisode(w, 1)}
+                          className="ml-0.5 px-1 rounded bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 font-bold"
+                          title="Siguiente episodio"
+                        >
+                          +1
+                        </button>
+                        <button
+                          onClick={() => markSeasonComplete(w)}
+                          className="px-1 rounded bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-200 font-semibold"
+                          title="Marcar temporada como completa"
+                        >
+                          T✓
+                        </button>
+                      </>
                     )}
                   </span>
                 )}

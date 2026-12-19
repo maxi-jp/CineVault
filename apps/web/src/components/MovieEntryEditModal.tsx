@@ -2,8 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Check, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
-  DIGITAL_FORMAT_OPTIONS,
-  DIGITAL_QUALITY_OPTIONS,
   OWNER_OPTIONS,
 } from '@movies-db/shared';
 import type {
@@ -15,6 +13,11 @@ import type {
 import { getCoverSrc, mutateOfflineFirst, uploadCoverFile } from '../services/syncService';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
+import {
+  buildDigitalFormatOptions,
+  buildDigitalQualityOptions,
+  buildStoreOptions,
+} from '../utils/storeOptions';
 
 interface Props {
   entry: Partial<MovieEntryRow>;
@@ -96,6 +99,19 @@ export const MovieEntryEditModal: React.FC<Props> = ({
     });
     return [...set];
   }, [movieEntries]);
+
+  const storeOptions = useMemo(
+    () => buildStoreOptions(movieEntries, seriesEntries),
+    [movieEntries, seriesEntries],
+  );
+  const digitalFormatOptions = useMemo(
+    () => buildDigitalFormatOptions(movieEntries, seriesEntries),
+    [movieEntries, seriesEntries],
+  );
+  const digitalQualityOptions = useMemo(
+    () => buildDigitalQualityOptions(movieEntries, seriesEntries),
+    [movieEntries, seriesEntries],
+  );
 
   const isDigital = (entry.format ?? 'Blu-ray').toLowerCase() === 'digital';
   const availableStorages = isDigital
@@ -249,7 +265,7 @@ export const MovieEntryEditModal: React.FC<Props> = ({
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                 >
                   <option value="">N/A</option>
-                  {DIGITAL_FORMAT_OPTIONS.map((f) => (
+                  {digitalFormatOptions.map((f) => (
                     <option key={f} value={f}>
                       {f}
                     </option>
@@ -264,7 +280,7 @@ export const MovieEntryEditModal: React.FC<Props> = ({
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                 >
                   <option value="">N/A</option>
-                  {DIGITAL_QUALITY_OPTIONS.map((q) => (
+                  {digitalQualityOptions.map((q) => (
                     <option key={q} value={q}>
                       {q}
                     </option>
@@ -316,6 +332,25 @@ export const MovieEntryEditModal: React.FC<Props> = ({
                 className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Origen</label>
+            <input
+              type="text"
+              list="movie-store-options"
+              value={entry.store ?? ''}
+              onChange={(e) => onChange({ ...entry, store: e.target.value || null })}
+              placeholder="Ej. Amazon, Fnac..."
+              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+            />
+            {storeOptions.length > 0 && (
+              <datalist id="movie-store-options">
+                {storeOptions.map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+            )}
           </div>
 
           <div>

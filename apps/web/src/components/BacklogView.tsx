@@ -151,6 +151,16 @@ export const BacklogView: React.FC<Props> = ({
     });
   }
 
+  async function markSeasonComplete(w: WatchlistEntryRow) {
+    await mutateOfflineFirst('watchlist_entries', 'update', {
+      recordId: w.id,
+      payload: {
+        lastSeason: w.lastSeason ?? 1,
+        lastEpisode: null,
+      },
+    });
+  }
+
   async function saveEntry(e: React.FormEvent) {
     e.preventDefault();
     if (!editing) return;
@@ -385,20 +395,35 @@ export const BacklogView: React.FC<Props> = ({
                 )}
                 {w.mediaType === 'series' && (w.lastSeason != null || w.lastEpisode != null) && (
                   <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30">
-                    {w.lastSeason != null ? `T${w.lastSeason}` : ''}
-                    {w.lastEpisode != null ? ` · Ep. ${w.lastEpisode}` : ''}
+                    {w.lastSeason != null && w.lastEpisode == null
+                      ? `T${w.lastSeason} completa`
+                      : `${w.lastSeason != null ? `T${w.lastSeason} · ` : ''}Ep. ${w.lastEpisode}`}
                     <button
                       onClick={() => bumpEpisode(w, 1)}
-                      className="ml-1 px-1 rounded bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 font-bold"
+                      className="ml-0.5 px-1 rounded bg-sky-500/20 hover:bg-sky-500/40 text-sky-200 font-bold"
                       title="Siguiente episodio"
                     >
                       +1
                     </button>
+                    {w.lastEpisode != null && (
+                      <button
+                        onClick={() => markSeasonComplete(w)}
+                        className="px-1 rounded bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-200 font-semibold"
+                        title="Marcar temporada como completa"
+                      >
+                        T✓
+                      </button>
+                    )}
                   </span>
                 )}
-                {(w.sourceNote || w.progressNote) && (
+                {w.sourceNote && (
                   <span className="px-2 py-0.5 rounded bg-zinc-800/80 text-zinc-300">
-                    {w.sourceNote || w.progressNote}
+                    {w.sourceNote}
+                  </span>
+                )}
+                {w.progressNote && w.progressNote !== w.sourceNote && (
+                  <span className="px-2 py-0.5 rounded bg-zinc-800/80 text-zinc-300">
+                    {w.progressNote}
                   </span>
                 )}
               </div>
@@ -537,30 +562,48 @@ export const BacklogView: React.FC<Props> = ({
               </div>
 
               {editing.mediaType === 'series' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Última temporada</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={editing.lastSeason ?? ''}
-                      onChange={(e) =>
-                        setEditing({ ...editing, lastSeason: e.target.value ? Number(e.target.value) : null })
-                      }
-                      className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                    />
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-zinc-400 mb-1">Última temporada</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={editing.lastSeason ?? ''}
+                        onChange={(e) =>
+                          setEditing({ ...editing, lastSeason: e.target.value ? Number(e.target.value) : null })
+                        }
+                        className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-zinc-400 mb-1">Último episodio</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={editing.lastEpisode ?? ''}
+                        onChange={(e) =>
+                          setEditing({ ...editing, lastEpisode: e.target.value ? Number(e.target.value) : null })
+                        }
+                        className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Último episodio</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={editing.lastEpisode ?? ''}
-                      onChange={(e) =>
-                        setEditing({ ...editing, lastEpisode: e.target.value ? Number(e.target.value) : null })
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditing({
+                          ...editing,
+                          lastSeason: editing.lastSeason ?? 1,
+                          lastEpisode: null,
+                        })
                       }
-                      className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                    />
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs hover:bg-emerald-500/25"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Marcar temporada como completa
+                    </button>
                   </div>
                 </div>
               )}
@@ -572,6 +615,17 @@ export const BacklogView: React.FC<Props> = ({
                   value={editing.sourceNote ?? ''}
                   onChange={(e) => setEditing({ ...editing, sourceNote: e.target.value || null })}
                   placeholder="Ej. Cine, Netflix, HD, Blu-ray..."
+                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Nota de progreso</label>
+                <input
+                  type="text"
+                  value={editing.progressNote ?? ''}
+                  onChange={(e) => setEditing({ ...editing, progressNote: e.target.value || null })}
+                  placeholder="Ej. Netflix y disco duro, vista hasta T3..."
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                 />
               </div>

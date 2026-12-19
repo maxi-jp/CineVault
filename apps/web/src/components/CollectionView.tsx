@@ -19,8 +19,6 @@ import {
 } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
-  DIGITAL_FORMAT_OPTIONS,
-  DIGITAL_QUALITY_OPTIONS,
   OWNER_OPTIONS,
 } from '@movies-db/shared';
 import type {
@@ -41,6 +39,7 @@ import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
+import { buildDigitalQualityOptions, buildStoreOptions } from '../utils/storeOptions';
 
 interface Props {
   movies: MovieRow[];
@@ -177,6 +176,15 @@ export const CollectionView: React.FC<Props> = ({
     movieEntries.forEach((e) => { if (e.owner) set.add(e.owner); });
     return [...set];
   }, [movieEntries]);
+
+  const storeOptions = useMemo(
+    () => buildStoreOptions(movieEntries, seriesEntries),
+    [movieEntries, seriesEntries],
+  );
+  const digitalQualityOptions = useMemo(
+    () => buildDigitalQualityOptions(movieEntries, seriesEntries),
+    [movieEntries, seriesEntries],
+  );
 
   const allGenres = useMemo(() => {
     const set = new Set<string>();
@@ -899,11 +907,30 @@ export const CollectionView: React.FC<Props> = ({
                     className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                   >
                     <option value="">N/A</option>
-                    {DIGITAL_QUALITY_OPTIONS.map((q) => (
+                    {digitalQualityOptions.map((q) => (
                       <option key={q} value={q}>{q}</option>
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Origen</label>
+                <input
+                  type="text"
+                  list="series-store-options"
+                  value={editingSeriesEntry.store ?? ''}
+                  onChange={(e) => setEditingSeriesEntry({ ...editingSeriesEntry, store: e.target.value || null })}
+                  placeholder="Ej. Amazon, Fnac..."
+                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                />
+                {storeOptions.length > 0 && (
+                  <datalist id="series-store-options">
+                    {storeOptions.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+                )}
               </div>
 
               <div>

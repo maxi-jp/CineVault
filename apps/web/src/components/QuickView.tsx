@@ -125,8 +125,8 @@ export const QuickView: React.FC<Props> = ({
   const [formatFilter, setFormatFilter] = useState('');
   const [storageFilter, setStorageFilter] = useState('');
   const [genreFilter, setGenreFilter] = useState('');
-  const [sortField, setSortField] = useState<SortField>('title');
-  const [sortAsc, setSortAsc] = useState(true);
+  const [sortField, setSortField] = useState<SortField>('lastAcquired');
+  const [sortAsc, setSortAsc] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const [editingCatalogMovie, setEditingCatalogMovie] = useState<Partial<MovieRow> | null>(null);

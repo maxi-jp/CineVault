@@ -276,7 +276,7 @@ export const SeriesEntryEditModal: React.FC<Props> = ({
                 value={entry.imageUrl ?? ''}
                 onChange={(e) => onChange({ ...entry, imageUrl: e.target.value || null })}
                 placeholder="https://... o sube desde galería"
-                className="flex-1 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                className="flex-1 min-w-0 px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
               />
               <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0b0d12] border border-[#2a3142] text-zinc-200 hover:border-amber-500/50 cursor-pointer shrink-0">
                 <Upload className="w-4 h-4 text-amber-400" />

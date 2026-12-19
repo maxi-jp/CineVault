@@ -103,12 +103,29 @@ export async function lookupMovieMetadata(
 ): Promise<MovieLookupMetadata> {
   const params = new URLSearchParams({ q: query });
   if (year) params.set('year', String(year));
-  const res = await fetch(apiUrl(`/api/movies/lookup?${params.toString()}`));
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error ?? `No se pudieron obtener metadatos (${res.status})`);
+  try {
+    const res = await fetch(apiUrl(`/api/movies/lookup?${params.toString()}`), {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      return (await res.json()) as MovieLookupMetadata;
+    }
+    if (res.status === 400 || res.status === 404) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error ?? `No se pudieron obtener metadatos (${res.status})`);
+    }
+  } catch (err) {
+    // Only fall back on network/timeout errors (not explicit 400/404 validation responses)
+    if (err instanceof Error && (err.message.includes('No se encontraron') || err.message.includes('Se requiere'))) {
+      throw err;
+    }
   }
-  return (await res.json()) as MovieLookupMetadata;
+
+  // Fallback directly to Wikipedia ES + Wikidata (supports CORS via origin=*)
+  const { lookupMovieMetadataDirect } = await import('./lookupFallback');
+  const direct = await lookupMovieMetadataDirect(query, year);
+  if (direct) return direct;
+  throw new Error('No se pudo conectar con la API ni con Wikidata/Wikipedia (sin conexión)');
 }
 
 export async function checkApiHealth(): Promise<boolean> {

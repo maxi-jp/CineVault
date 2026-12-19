@@ -236,23 +236,34 @@ export const SeriesEntryEditModal: React.FC<Props> = ({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs text-zinc-400 mb-1">Origen</label>
-            <input
-              type="text"
-              list="quick-series-store-options"
-              value={entry.store ?? ''}
-              onChange={(e) => onChange({ ...entry, store: e.target.value || null })}
-              placeholder="Ej. Amazon, Fnac..."
-              className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-            />
-            {storeOptions.length > 0 && (
-              <datalist id="quick-series-store-options">
-                {storeOptions.map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
-            )}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Fecha</label>
+              <input
+                type="date"
+                value={entry.acquiredAt ?? ''}
+                onChange={(e) => onChange({ ...entry, acquiredAt: e.target.value || null })}
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Origen</label>
+              <input
+                type="text"
+                list="quick-series-store-options"
+                value={entry.store ?? ''}
+                onChange={(e) => onChange({ ...entry, store: e.target.value || null })}
+                placeholder="Ej. Amazon, Fnac..."
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+              />
+              {storeOptions.length > 0 && (
+                <datalist id="quick-series-store-options">
+                  {storeOptions.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+              )}
+            </div>
           </div>
 
           <div>

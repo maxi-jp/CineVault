@@ -749,6 +749,13 @@ export const CollectionView: React.FC<Props> = ({
                   </span>
                 )}
               </div>
+
+              {(entry.acquiredAt || entry.store) && (
+                <div className="text-[11px] text-zinc-400 flex flex-wrap gap-x-3 gap-y-0.5 pt-1 border-t border-[#1e2433]">
+                  {entry.acquiredAt && <span>Fecha: {entry.acquiredAt}</span>}
+                  {entry.store && <span>Origen: {entry.store}</span>}
+                </div>
+              )}
               </div>
               </div>
             </div>
@@ -914,23 +921,34 @@ export const CollectionView: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Origen</label>
-                <input
-                  type="text"
-                  list="series-store-options"
-                  value={editingSeriesEntry.store ?? ''}
-                  onChange={(e) => setEditingSeriesEntry({ ...editingSeriesEntry, store: e.target.value || null })}
-                  placeholder="Ej. Amazon, Fnac..."
-                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                />
-                {storeOptions.length > 0 && (
-                  <datalist id="series-store-options">
-                    {storeOptions.map((s) => (
-                      <option key={s} value={s} />
-                    ))}
-                  </datalist>
-                )}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Fecha</label>
+                  <input
+                    type="date"
+                    value={editingSeriesEntry.acquiredAt ?? ''}
+                    onChange={(e) => setEditingSeriesEntry({ ...editingSeriesEntry, acquiredAt: e.target.value || null })}
+                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Origen</label>
+                  <input
+                    type="text"
+                    list="series-store-options"
+                    value={editingSeriesEntry.store ?? ''}
+                    onChange={(e) => setEditingSeriesEntry({ ...editingSeriesEntry, store: e.target.value || null })}
+                    placeholder="Ej. Amazon, Fnac..."
+                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                  />
+                  {storeOptions.length > 0 && (
+                    <datalist id="series-store-options">
+                      {storeOptions.map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  )}
+                </div>
               </div>
 
               <div>

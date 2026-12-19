@@ -55,7 +55,7 @@ Technical context and conventions for **CineVault** (`movies_db`).
   - `POST /api/covers/upload` & `GET /api/covers/uploaded/:filename`: gallery/file upload, WebP conversion, and disk serving.
   - `GET /api/movies/lookup?q=...&year=...`: metadata & poster lookup via IMDb Suggestion API + Wikipedia ES/Wikidata.
 - **Client (`apps/web/src/services/syncService.ts` + `db/localDb.ts`)**:
-  - Views read reactively from IndexedDB (`cinevault_offline_db`) via `useLiveQuery`.
+  - Views read reactively from IndexedDB (`cinevault_offline_db`) via `useLiveQuery`. Default view is **Vista rápida** (`QuickView.tsx`, hash `#/vista-rapida`), which shows aggregated movie/series DB cards listing one row per owned copy/season (sorted by descending `acquiredAt`, including price, wanted badge, watched/rating badges, and always-visible `+ Añadir copia`/`+ Añadir temporada`).
   - Navigation uses hash routing (`apps/web/src/hooks/useHashRoute.ts`) for tabs, sub-tabs, and storage drive inspection; `useModalHistory.ts` pushes a LIFO history state for open modals/lightboxes so the browser/mobile Back button closes the topmost modal first.
   - `mutateOfflineFirst` attempts the API first (using `cinevault_api_url` in `localStorage` or same-origin); on network failure (or negative temp IDs), it applies optimistic updates to Dexie and queues the mutation in `syncQueue` with a negative `tempId` for `syncFromServer()`, which enforces strict push-before-pull using a single-flight `flushInFlight` mutex and `ETag` caching.
   - `uploadCoverFile` pre-scales images on `<canvas>` (`1200px` max, WebP `0.88`) before `POST /api/covers/upload`; `CoverImage.tsx` handles 3-stage `onError` fallback (proxy WebP → direct URL → hidden).

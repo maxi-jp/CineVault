@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 
-export type MainTab = 'collection' | 'backlog' | 'wanted' | 'database' | 'options';
+export type MainTab = 'quick' | 'collection' | 'backlog' | 'wanted' | 'database' | 'options';
 
 const TAB_TO_SLUG: Record<MainTab, string> = {
+  quick: 'vista-rapida',
   collection: 'coleccion',
   backlog: 'backlog',
   wanted: 'buscados',
@@ -11,6 +12,8 @@ const TAB_TO_SLUG: Record<MainTab, string> = {
 };
 
 const SLUG_TO_TAB: Record<string, MainTab> = {
+  'vista-rapida': 'quick',
+  quick: 'quick',
   coleccion: 'collection',
   collection: 'collection',
   backlog: 'backlog',
@@ -31,10 +34,10 @@ export interface HashRouteState {
 function parseHash(): HashRouteState {
   const raw = (typeof window !== 'undefined' ? window.location.hash : '').replace(/^#\/?/, '');
   if (!raw) {
-    return { tab: 'collection', params: new URLSearchParams() };
+    return { tab: 'quick', params: new URLSearchParams() };
   }
   const [slug, queryStr] = raw.split('?');
-  const tab = SLUG_TO_TAB[slug] ?? 'collection';
+  const tab = SLUG_TO_TAB[slug] ?? 'quick';
   return { tab, params: new URLSearchParams(queryStr ?? '') };
 }
 
@@ -55,7 +58,7 @@ export function useHashRoute() {
 
   useEffect(() => {
     if (!window.location.hash) {
-      window.history.replaceState(null, '', formatHash('collection'));
+      window.history.replaceState(null, '', formatHash('quick'));
     }
     const onHashChange = () => setRoute(parseHash());
     window.addEventListener('hashchange', onHashChange);

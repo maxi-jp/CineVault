@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Clapperboard,
+  Layers,
   Film,
   Bookmark,
   ShoppingBag,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { localDb } from './db/localDb';
 import { syncFromServer } from './services/syncService';
+import { QuickView } from './components/QuickView';
 import { CollectionView } from './components/CollectionView';
 import { BacklogView } from './components/BacklogView';
 import { WantedView } from './components/WantedView';
@@ -91,6 +93,7 @@ export function App() {
   }
 
   const navItems: Array<{ id: MainTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'quick', label: 'Vista rápida', icon: Layers },
     { id: 'collection', label: 'Colección', icon: Film },
     { id: 'backlog', label: 'Backlog', icon: Bookmark },
     { id: 'wanted', label: 'Buscados', icon: ShoppingBag },
@@ -163,6 +166,24 @@ export function App() {
 
       {/* Main Content */}
       <main className={`flex-1 max-w-6xl w-full mx-auto px-4 pt-5 ${activeTab !== 'options' ? 'pb-24' : 'pb-5'}`}>
+        {activeTab === 'quick' && (
+          <QuickView
+            movies={movies}
+            series={series}
+            movieEntries={movieEntries}
+            seriesEntries={seriesEntries}
+            storageMedia={storageMedia}
+            watchlist={watchlist}
+            wantedItems={wantedItems}
+            onSelectStorage={openStorageInspector}
+            allowCatalogDelete={allowCatalogDelete}
+            showDbIds={showDbIds}
+            enableMetadataLookup={enableMetadataLookup}
+            onZoomCover={(url, title) => setZoomedCover({ url, title })}
+            subTabParam={subParam}
+            onChangeSubTab={(sub) => setQueryParam('sub', sub)}
+          />
+        )}
         {activeTab === 'collection' && (
           <CollectionView
             movies={movies}

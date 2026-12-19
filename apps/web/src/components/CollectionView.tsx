@@ -89,6 +89,7 @@ export const CollectionView: React.FC<Props> = ({
   // Modal state for adding/editing movie entry
   const [editingMovieEntry, setEditingMovieEntry] = useState<Partial<MovieEntryRow> | null>(null);
   const [editingSeriesEntry, setEditingSeriesEntry] = useState<Partial<SeriesEntryRow> | null>(null);
+  const [seriesQuery, setSeriesQuery] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<{
@@ -100,7 +101,10 @@ export const CollectionView: React.FC<Props> = ({
   const [editingCatalogSeries, setEditingCatalogSeries] = useState<Partial<SeriesRow> | null>(null);
 
   useLockBodyScroll(Boolean(editingSeriesEntry));
-  useModalHistory(Boolean(editingSeriesEntry), () => setEditingSeriesEntry(null));
+  useModalHistory(Boolean(editingSeriesEntry), () => {
+    setSeriesQuery('');
+    setEditingSeriesEntry(null);
+  });
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
@@ -112,6 +116,19 @@ export const CollectionView: React.FC<Props> = ({
     () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
     [series],
   );
+  const filteredModalSeries = useMemo(() => {
+    const q = seriesQuery.trim().toLowerCase();
+    if (!q) return sortedSeries;
+    const matches = sortedSeries.filter((s) =>
+      `${s.title} ${s.originalTitle ?? ''} ${s.startYear ?? ''}`.toLowerCase().includes(q),
+    );
+    const currentId = editingSeriesEntry?.seriesId;
+    if (currentId && !matches.some((s) => s.id === currentId)) {
+      const selected = seriesMap.get(currentId);
+      if (selected) return [selected, ...matches];
+    }
+    return matches;
+  }, [sortedSeries, seriesQuery, editingSeriesEntry?.seriesId, seriesMap]);
   const storageMap = useMemo(() => new Map(storageMedia.map((s) => [s.id, s])), [storageMedia]);
 
   const movieWatchMap = useMemo(() => {
@@ -760,7 +777,14 @@ export const CollectionView: React.FC<Props> = ({
               <h3 className="text-lg font-semibold text-amber-300">
                 {editingSeriesEntry.id ? 'Editar temporada de serie' : 'Nueva temporada en colección'}
               </h3>
-              <button type="button" onClick={() => setEditingSeriesEntry(null)} className="text-zinc-400 hover:text-white">
+              <button
+                type="button"
+                onClick={() => {
+                  setSeriesQuery('');
+                  setEditingSeriesEntry(null);
+                }}
+                className="text-zinc-400 hover:text-white"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -768,13 +792,33 @@ export const CollectionView: React.FC<Props> = ({
             <div className="space-y-3 text-sm">
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">Serie</label>
+                <div className="relative mb-1.5">
+                  <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={seriesQuery}
+                    onChange={(e) => setSeriesQuery(e.target.value)}
+                    placeholder="Filtrar series por título o año..."
+                    className="w-full pl-8 pr-8 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs focus:outline-none focus:border-amber-500/60"
+                  />
+                  {seriesQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSeriesQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-100 rounded"
+                      title="Limpiar filtro"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
                 <select
                   value={editingSeriesEntry.seriesId ?? ''}
                   onChange={(e) => setEditingSeriesEntry({ ...editingSeriesEntry, seriesId: Number(e.target.value) })}
                   className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                   required
                 >
-                  {sortedSeries.map((s) => (
+                  {filteredModalSeries.map((s) => (
                     <option key={s.id} value={s.id}>{s.title}</option>
                   ))}
                 </select>

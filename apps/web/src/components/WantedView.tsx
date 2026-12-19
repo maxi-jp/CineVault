@@ -55,6 +55,7 @@ export const WantedView: React.FC<Props> = ({
   const [newNotes, setNewNotes] = useState('');
   const [newType, setNewType] = useState<'download' | 'buy'>('download');
   const [editing, setEditing] = useState<Partial<WantedItemRow> | null>(null);
+  const [movieQuery, setMovieQuery] = useState('');
   const [convertingWanted, setConvertingWanted] = useState<{
     wanted: WantedItemRow;
     entry: Partial<MovieEntryRow>;
@@ -62,13 +63,29 @@ export const WantedView: React.FC<Props> = ({
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
 
   useLockBodyScroll(Boolean(editing));
-  useModalHistory(Boolean(editing), () => setEditing(null));
+  useModalHistory(Boolean(editing), () => {
+    setMovieQuery('');
+    setEditing(null);
+  });
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const sortedMovies = useMemo(
     () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
     [movies],
   );
+  const filteredModalMovies = useMemo(() => {
+    const q = movieQuery.trim().toLowerCase();
+    if (!q) return sortedMovies;
+    const matches = sortedMovies.filter((m) =>
+      `${m.title} ${m.originalTitle ?? ''} ${m.year ?? ''}`.toLowerCase().includes(q),
+    );
+    const currentId = editing?.movieId;
+    if (currentId && !matches.some((m) => m.id === currentId)) {
+      const selected = movieMap.get(currentId);
+      if (selected) return [selected, ...matches];
+    }
+    return matches;
+  }, [sortedMovies, movieQuery, editing?.movieId, movieMap]);
 
   const counts = useMemo(
     () => ({
@@ -293,7 +310,10 @@ export const WantedView: React.FC<Props> = ({
                   <CheckCircle2 className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => setEditing(w)}
+                  onClick={() => {
+                    setMovieQuery('');
+                    setEditing(w);
+                  }}
                   className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60"
                   title="Editar"
                 >
@@ -333,6 +353,26 @@ export const WantedView: React.FC<Props> = ({
               <label className="block text-xs text-zinc-400 mb-1">
                 Película vinculada en BBDD
               </label>
+              <div className="relative mb-1.5">
+                <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={movieQuery}
+                  onChange={(e) => setMovieQuery(e.target.value)}
+                  placeholder="Filtrar películas por título o año..."
+                  className="w-full pl-8 pr-8 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs focus:outline-none focus:border-amber-500/60"
+                />
+                {movieQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setMovieQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-100 rounded"
+                    title="Limpiar filtro"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
               <select
                 value={editing.movieId ?? ''}
                 onChange={(e) =>
@@ -344,7 +384,7 @@ export const WantedView: React.FC<Props> = ({
                 className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
               >
                 <option value="">Sin vincular</option>
-                {sortedMovies.map((m) => (
+                {filteredModalMovies.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.title}
                     {m.year ? ` (${m.year})` : ''}

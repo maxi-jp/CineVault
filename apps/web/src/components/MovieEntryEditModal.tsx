@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Trash2, Upload, X } from 'lucide-react';
+import { Check, Search, Trash2, Upload, X } from 'lucide-react';
 import {
   FORMAT_OPTIONS,
   DIGITAL_FORMAT_OPTIONS,
@@ -45,6 +45,7 @@ export const MovieEntryEditModal: React.FC<Props> = ({
 }) => {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [movieQuery, setMovieQuery] = useState('');
 
   useLockBodyScroll(true);
   useModalHistory(true, onClose);
@@ -54,6 +55,18 @@ export const MovieEntryEditModal: React.FC<Props> = ({
     () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
     [movies],
   );
+  const filteredMovies = useMemo(() => {
+    const q = movieQuery.trim().toLowerCase();
+    if (!q) return sortedMovies;
+    const matches = sortedMovies.filter((m) =>
+      `${m.title} ${m.originalTitle ?? ''} ${m.year ?? ''}`.toLowerCase().includes(q),
+    );
+    if (entry.movieId && !matches.some((m) => m.id === entry.movieId)) {
+      const selected = movieMap.get(entry.movieId);
+      if (selected) return [selected, ...matches];
+    }
+    return matches;
+  }, [sortedMovies, movieQuery, entry.movieId, movieMap]);
   const storageMap = useMemo(() => new Map(storageMedia.map((s) => [s.id, s])), [storageMedia]);
 
   const formatOptions = useMemo(() => {
@@ -139,13 +152,33 @@ export const MovieEntryEditModal: React.FC<Props> = ({
         <div className="space-y-3 text-sm">
           <div>
             <label className="block text-xs text-zinc-400 mb-1">Película</label>
+            <div className="relative mb-1.5">
+              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={movieQuery}
+                onChange={(e) => setMovieQuery(e.target.value)}
+                placeholder="Filtrar películas por título o año..."
+                className="w-full pl-8 pr-8 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs focus:outline-none focus:border-amber-500/60"
+              />
+              {movieQuery && (
+                <button
+                  type="button"
+                  onClick={() => setMovieQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-100 rounded"
+                  title="Limpiar filtro"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
             <select
               value={entry.movieId ?? ''}
               onChange={(e) => onChange({ ...entry, movieId: Number(e.target.value) })}
               className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
               required
             >
-              {sortedMovies.map((m) => (
+              {filteredMovies.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.title} {m.year ? `(${m.year})` : ''}
                 </option>

@@ -275,8 +275,8 @@ export const DatabaseView: React.FC<Props> = ({
 
         <button
           onClick={() => {
-            if (tab === 'movies') setEditingMovie({ watched: false, genres: [] });
-            else if (tab === 'series') setEditingSeries({ watchedStatus: 'no', genres: [] });
+            if (tab === 'movies') setEditingMovie({ genres: [] });
+            else if (tab === 'series') setEditingSeries({ genres: [] });
             else setEditingStorage({ kind: 'hard_drive' });
           }}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
@@ -331,7 +331,7 @@ export const DatabaseView: React.FC<Props> = ({
           {filteredMovies.slice(0, 150).map((m) => {
             const thumb = getCoverSrc('movie', m.id, m.coverUrl);
             const watchEntry = movieWatchMap.get(m.id);
-            const isWatched = m.watched || watchEntry?.status === 'watched';
+            const isWatched = watchEntry?.status === 'watched';
             const ownedCopies = movieEntriesByMovieId.get(m.id) ?? [];
             return (
             <div
@@ -441,7 +441,7 @@ export const DatabaseView: React.FC<Props> = ({
           {filteredSeries.slice(0, 150).map((s) => {
             const thumb = getCoverSrc('series', s.id, s.coverUrl);
             const watchEntry = seriesWatchMap.get(s.id);
-            const isWatched = s.watchedStatus === 'yes' || watchEntry?.status === 'watched';
+            const isWatched = watchEntry?.status === 'watched';
             const ownedSeasons = seriesEntriesBySeriesId.get(s.id) ?? [];
             return (
             <div

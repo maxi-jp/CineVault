@@ -582,9 +582,7 @@ export const QuickView: React.FC<Props> = ({
                 .filter(Boolean)
                 .join(' · ');
 
-          const isWatched = isMovie
-            ? item.movie.watched || item.watch?.status === 'watched'
-            : item.serie.watchedStatus === 'yes' || item.watch?.status === 'watched';
+          const isWatched = item.watch?.status === 'watched';
 
           const coverKind = isMovie ? 'movie' : 'series';
           const coverRecordId = isMovie ? item.movie.id : item.serie.id;

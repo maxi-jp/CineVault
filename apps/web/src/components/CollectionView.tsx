@@ -504,7 +504,7 @@ export const CollectionView: React.FC<Props> = ({
             const coverRawUrl = entry.imageUrl ?? movie?.coverUrl ?? null;
             const thumb = getCoverSrc(coverKind, coverRecordId, coverRawUrl);
             const watchEntry = movie ? movieWatchMap.get(movie.id) : undefined;
-            const isWatched = Boolean(movie?.watched || watchEntry?.status === 'watched');
+            const isWatched = watchEntry?.status === 'watched';
             return (
             <div
               key={entry.id}
@@ -634,7 +634,7 @@ export const CollectionView: React.FC<Props> = ({
             const coverRawUrl = entry.imageUrl ?? serie?.coverUrl ?? null;
             const thumb = getCoverSrc(coverKind, coverRecordId, coverRawUrl);
             const watchEntry = serie ? seriesWatchMap.get(serie.id) : undefined;
-            const isWatched = Boolean(serie?.watchedStatus === 'yes' || watchEntry?.status === 'watched');
+            const isWatched = watchEntry?.status === 'watched';
             return (
             <div
               key={entry.id}

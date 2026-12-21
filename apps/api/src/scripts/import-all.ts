@@ -255,7 +255,6 @@ async function main() {
     const durM = r[6] ? String(r[6]).match(/\d+/) : null;
     const durationMin = durM ? Number.parseInt(durM[0], 10) : null;
     const country = r[7]?.trim() || null;
-    const watched = String(r[8] ?? '').trim().toLowerCase() === 'si';
 
     const [inserted] = await db
       .insert(movies)
@@ -268,10 +267,19 @@ async function main() {
         durationMin,
         country,
         genres,
-        watched,
         needsEnrichment: false,
       })
       .returning({ id: movies.id });
+
+    if (String(r[8] ?? '').trim().toLowerCase() === 'si') {
+      await db.insert(watchlistEntries).values({
+        mediaType: 'movie',
+        movieId: inserted.id,
+        status: 'watched',
+        sourceNote: 'BD Pelis',
+        priority: 0,
+      });
+    }
 
     const nt = norm(title);
     const no = originalTitle ? norm(originalTitle) : '';
@@ -299,7 +307,6 @@ async function main() {
       : [];
     const country = r[7]?.trim() || null;
     const vistaRaw = String(r[8] ?? '').trim().toLowerCase();
-    const watchedStatus = vistaRaw === 'si' ? 'yes' : vistaRaw === 'en proceso' ? 'in_progress' : 'no';
 
     const [inserted] = await db
       .insert(series)
@@ -312,10 +319,19 @@ async function main() {
         platform,
         country,
         genres,
-        watchedStatus,
         needsEnrichment: false,
       })
       .returning({ id: series.id });
+
+    if (vistaRaw === 'si' || vistaRaw === 'en proceso') {
+      await db.insert(watchlistEntries).values({
+        mediaType: 'series',
+        seriesId: inserted.id,
+        status: vistaRaw === 'si' ? 'watched' : 'watching',
+        sourceNote: 'BD Series',
+        priority: 0,
+      });
+    }
 
     const nt = norm(title);
     const no = originalTitle ? norm(originalTitle) : '';
@@ -345,7 +361,7 @@ async function main() {
 
     const [stub] = await db
       .insert(movies)
-      .values({ title: rawTitle, needsEnrichment: true, watched: false })
+      .values({ title: rawTitle, needsEnrichment: true })
       .returning({ id: movies.id });
     movieExactMap.set(n, stub.id);
     movieRecords.push({ id: stub.id, title: rawTitle, normTitle: n, normOrig: '' });
@@ -374,7 +390,7 @@ async function main() {
 
     const [stub] = await db
       .insert(series)
-      .values({ title: rawTitle, needsEnrichment: true, watchedStatus: 'no' })
+      .values({ title: rawTitle, needsEnrichment: true })
       .returning({ id: series.id });
     seriesExactMap.set(n, stub.id);
     seriesRecords.push({ id: stub.id, title: rawTitle, normTitle: n, normOrig: '' });

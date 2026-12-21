@@ -19,7 +19,6 @@ export interface MovieRow {
   durationMin?: number | null;
   country?: string | null;
   genres: string[];
-  watched: boolean;
   coverUrl?: string | null;
   filmaffinityUrl?: string | null;
   needsEnrichment: boolean;
@@ -36,7 +35,6 @@ export interface SeriesRow {
   platform?: string | null;
   country?: string | null;
   genres: string[];
-  watchedStatus: 'no' | 'in_progress' | 'yes';
   coverUrl?: string | null;
   filmaffinityUrl?: string | null;
   needsEnrichment: boolean;
@@ -129,6 +127,17 @@ class CineVaultDB extends Dexie {
       storageMedia: 'id, name, kind',
       movies: 'id, title, director, year, watched',
       series: 'id, title, startYear, watchedStatus',
+      movieEntries: 'id, movieId, storageId, format, owner',
+      seriesEntries: 'id, seriesId, storageId, format',
+      watchlistEntries: 'id, mediaType, movieId, seriesId, status, priority',
+      wantedItems: 'id, wantedType, fulfilled, movieId',
+      syncQueue: 'id, entity, createdAt',
+      meta: 'key',
+    });
+    this.version(2).stores({
+      storageMedia: 'id, name, kind',
+      movies: 'id, title, director, year',
+      series: 'id, title, startYear',
       movieEntries: 'id, movieId, storageId, format, owner',
       seriesEntries: 'id, seriesId, storageId, format',
       watchlistEntries: 'id, mediaType, movieId, seriesId, status, priority',

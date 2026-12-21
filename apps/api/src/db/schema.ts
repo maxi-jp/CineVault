@@ -29,7 +29,6 @@ export const movies = pgTable('movies', {
   durationMin: integer('duration_min'),
   country: text('country'),
   genres: jsonb('genres').$type<string[]>().notNull().default([]),
-  watched: boolean('watched').notNull().default(false),
   coverUrl: text('cover_url'),
   filmaffinityUrl: text('filmaffinity_url'),
   needsEnrichment: boolean('needs_enrichment').notNull().default(false),
@@ -48,7 +47,6 @@ export const series = pgTable('series', {
   platform: text('platform'),
   country: text('country'),
   genres: jsonb('genres').$type<string[]>().notNull().default([]),
-  watchedStatus: text('watched_status').notNull().default('no'), // no | in_progress | yes
   coverUrl: text('cover_url'),
   filmaffinityUrl: text('filmaffinity_url'),
   needsEnrichment: boolean('needs_enrichment').notNull().default(false),

@@ -8,11 +8,14 @@ Designed to run both on a home PC/server and installed on mobile via **Tailscale
 
 ## Key Features
 
+- **Quick View (Default Tab — `#/vista-rapida`)**:
+  - Aggregated movie/series DB cards displaying a top-left poster with metadata, full-width rows per owned copy/season (sorted by descending date, including price and clickable storage link), wanted/watched/rating badges, collapsible filters, and quick actions (`+ Añadir copia` / `+ Añadir temporada`, `Buscados`, and `Backlog`).
 - **Collection (Movies & Series)**:
   - Filter and sort by **title**, **director**, **year**, **genre**, **format** (`UHD Blu-ray`, `Blu-ray`, `Blu-ray 3D`, `DVD`, `digital`, etc.), **storage medium / hard drive**, and **owner**.
   - Create, edit, and delete physical or digital copies (codec, quality, edition notes, purchase date, and price).
 - **Watch Backlog (To Watch, Watching, Watched)**:
-  - Track movies to watch (with added date), watched movies (with watched date, `0.0–10.0` rating, and review), and in-progress series (with last season/episode watched and quick `+1` episode button).
+  - **Single source of truth** for watched status across all views (legacy `movies.watched` and `series.watched_status` columns were removed in `v2.0.0`).
+  - Track movies to watch (with added date), watched movies (with watched date, `0.0–10.0` rating, and review), and in-progress series (with last season/episode watched, quick `+1` episode, and *season complete* buttons).
   - Every backlog entry is linked directly to its corresponding catalog record in the database.
 - **Wanted List**:
   - Separate lists for **To Download**, **To Buy**, and **Fulfilled**, with one-click conversion into the collection.
@@ -25,7 +28,7 @@ Designed to run both on a home PC/server and installed on mobile via **Tailscale
   - **Database** and **Collection** cards render a full-card blurred cover background plus a sharp left-side poster; Collection entries prioritize their own specific image (URL or uploaded from mobile gallery) and fall back to the catalog cover.
 - **Offline-First + Tailscale + Mobile Back Navigation**:
   - Full snapshot sync via `/api/sync/snapshot` and offline mutation queue (`/api/sync/push`) when reconnecting to the server.
-  - Hash-based routing (`#/coleccion`, `#/backlog`, `#/buscados`, `#/base-de-datos`, `#/opciones`) with sub-tab and drive-inspector history, plus LIFO modal history handling so the mobile Back button closes open forms/lightboxes before navigating back.
+  - Hash-based routing (`#/vista-rapida`, `#/coleccion`, `#/backlog`, `#/buscados`, `#/base-de-datos`, `#/opciones`) with sub-tab and drive-inspector history, plus LIFO modal history handling so the mobile Back button closes open forms/lightboxes before navigating back.
   - Configurable in **Options** (API server URL, manual sync, JSON backup export, DB ID display toggle, optional catalog delete toggle, and `vX.Y.Z` version badge).
 
 ---

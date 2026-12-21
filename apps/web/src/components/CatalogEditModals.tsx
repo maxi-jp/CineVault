@@ -125,7 +125,6 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
               .map((g) => g.trim())
               .filter(Boolean)
           : (movie.genres ?? []),
-      watched: Boolean(movie.watched),
       coverUrl: movie.coverUrl?.trim() || null,
       needsEnrichment: false,
       notes: movie.notes || null,
@@ -408,7 +407,6 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
               .map((g) => g.trim())
               .filter(Boolean)
           : (serie.genres ?? []),
-      watchedStatus: serie.watchedStatus ?? 'no',
       coverUrl: serie.coverUrl?.trim() || null,
       needsEnrichment: false,
       notes: serie.notes || null,

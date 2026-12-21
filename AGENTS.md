@@ -33,11 +33,11 @@ Technical context and conventions for **CineVault** (`movies_db`).
 ## Database Schema (`apps/api/src/db/schema.ts` & `client.ts`)
 
 1. `storage_media`: Physical shelves and hard drives (`name`, `kind`: `physical_shelf` | `hard_drive` | `other`, `capacity_label`, `notes`).
-2. `movies`: Movie catalog (`legacy_id`, `title`, `original_title`, `director`, `year`, `duration_min`, `country`, `genres` JSONB, `watched`, `cover_url`, `filmaffinity_url`, `needs_enrichment`, `notes`).
-3. `series`: Series catalog (`legacy_id`, `title`, `original_title`, `start_year`, `total_seasons`, `platform`, `country`, `genres` JSONB, `watched_status`: `no` | `in_progress` | `yes`, `cover_url`, `filmaffinity_url`, `needs_enrichment`, `notes`).
+2. `movies`: Movie catalog (`legacy_id`, `title`, `original_title`, `director`, `year`, `duration_min`, `country`, `genres` JSONB, `cover_url`, `filmaffinity_url`, `needs_enrichment`, `notes`).
+3. `series`: Series catalog (`legacy_id`, `title`, `original_title`, `start_year`, `total_seasons`, `platform`, `country`, `genres` JSONB, `cover_url`, `filmaffinity_url`, `needs_enrichment`, `notes`).
 4. `movie_entries`: Owned movie copies (`movie_id` FK, `format`, `storage_id` FK, `digital_format`, `digital_quality`, `edition_notes`, `legacy_notes`, `acquired_at`, `store`, `price`, `owner`, `image_url`).
 5. `series_entries`: Owned series seasons (`series_id` FK, `season_label`, `season_year`, `episode_count`, `format`, `storage_id` FK, `digital_format`, `digital_quality`, `technical_notes`, `acquired_at`, `store`, `image_url`).
-6. `watchlist_entries`: Watch backlog (`media_type`: `movie` | `series`, `movie_id`/`series_id` FK, `status`: `to_watch` | `watching` | `watched` | `dropped`, `added_at`, `watched_at`, `watched_date_text`, `rating`, `review`, `last_season`, `last_episode`, `progress_note`, `source_note`, `priority`).
+6. `watchlist_entries`: Watch backlog and single source of truth for watched status (`media_type`: `movie` | `series`, `movie_id`/`series_id` FK, `status`: `to_watch` | `watching` | `watched` | `dropped`, `added_at`, `watched_at`, `watched_date_text`, `rating`, `review`, `last_season`, `last_episode`, `progress_note`, `source_note`, `priority`). Legacy `movies.watched` and `series.watched_status` columns were removed in v2.0.0.
 7. `wanted_items`: Wanted list (`media_type`, `movie_id`/`series_id` FK, `title`, `wanted_type`: `download` | `buy`, `fulfilled`, `notes`, `added_at`).
 8. `processed_mutations`: Sync idempotency log (`client_mutation_id` PK, `entity`, `action`, `created_at`).
 

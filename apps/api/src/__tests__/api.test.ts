@@ -40,7 +40,6 @@ describe('CineVault API integration', () => {
         year: 1982,
         durationMin: 117,
         genres: ['Ciencia ficción', 'Neo-noir'],
-        watched: true,
       },
     });
     expect(mRes.statusCode).toBe(201);
@@ -147,7 +146,7 @@ describe('CineVault API integration', () => {
           entity: 'movies',
           action: 'create',
           tempId: -101,
-          payload: { title: 'Dune', year: 2021, genres: ['Sci-Fi'], watched: false },
+          payload: { title: 'Dune', year: 2021, genres: ['Sci-Fi'] },
           createdAt: new Date().toISOString(),
         },
         {

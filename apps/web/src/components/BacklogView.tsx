@@ -169,7 +169,7 @@ export const BacklogView: React.FC<Props> = ({
       movieId: editing.mediaType === 'movie' ? Number(editing.movieId) : null,
       seriesId: editing.mediaType === 'series' ? Number(editing.seriesId) : null,
       status: editing.status ?? 'to_watch',
-      addedAt: editing.addedAt || new Date().toISOString().slice(0, 10),
+      addedAt: editing.id ? (editing.addedAt || null) : (editing.addedAt || new Date().toISOString().slice(0, 10)),
       watchedAt: editing.watchedAt || null,
       watchedDateText: editing.watchedDateText || null,
       rating: editing.rating !== undefined && editing.rating !== null && String(editing.rating) !== ''

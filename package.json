@@ -13,6 +13,8 @@
     "start": "npm --workspace=apps/api run start",
     "build": "npm --workspace=packages/shared run build && npm --workspace=apps/api run build && npm --workspace=apps/web run build",
     "db:import": "npm --workspace=apps/api run db:import",
+    "db:import-fa": "npm --workspace=apps/api run db:import-fa",
+    "db:import-fa:apply": "npm --workspace=apps/api run db:import-fa:apply",
     "db:fetch-covers": "npm --workspace=apps/api run db:fetch-covers",
     "test": "npm --workspace=apps/api run test"
   },

@@ -66,6 +66,7 @@ Technical context and conventions for **CineVault** (`movies_db`).
 ## Importer & Cover Fetcher
 
 - `npm run db:import` (`apps/api/src/scripts/import-all.ts`): reads exported JSONs in `apps/api/data/import/` in a single PGlite transaction, fuzzy-matches Google Doc titles (Dice-Sørensen), creates `needsEnrichment: true` stubs for unmatched titles, writes `import-report.json`, and reads `EXTRA_PHYSICAL_STORAGE` from `.env`.
+- `npm run db:import-fa` (`apps/api/src/scripts/import-filmaffinity.ts`): parses FilmAffinity export (`filmaffinity_data/html/movie-ratings.html`, gitignored), normalizes Spanish leading/trailing articles + year-checked Dice-Sørensen matching, fills only empty `rating`/`watchedAt` fields on `watchlist_entries` (creating `watched` entries for matched catalog items lacking a backlog row), preserves existing non-`watched` statuses and rating conflicts, never creates stub catalog rows, supports `--dry-run`, and writes `apps/api/data/import/fa-report.json`.
 - `npm run db:fetch-covers` (`apps/api/src/scripts/fetch-covers.ts`): scans movies/series missing `cover_url` via IMDb Suggestion API / TVmaze, saves `cover_url`, and caches `.webp` files in `apps/api/data/covers/`.
 
 ---

@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Check, Trash2, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, Search, Trash2, X } from 'lucide-react';
 import {
   WATCHLIST_STATUS_LABELS,
   WATCHLIST_STATUS_OPTIONS,
@@ -27,6 +27,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
   onClose,
   onRequestDelete,
 }) => {
+  const [itemQuery, setItemQuery] = useState('');
   useLockBodyScroll(true);
   useModalHistory(true, onClose);
 
@@ -40,6 +41,30 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
     () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
     [series],
   );
+  const filteredMovies = useMemo(() => {
+    const q = itemQuery.trim().toLowerCase();
+    if (!q) return sortedMovies;
+    const matches = sortedMovies.filter((m) =>
+      `${m.title} ${m.originalTitle ?? ''} ${m.year ?? ''}`.toLowerCase().includes(q),
+    );
+    if (entry.movieId && !matches.some((m) => m.id === entry.movieId)) {
+      const selected = movieMap.get(entry.movieId);
+      if (selected) return [selected, ...matches];
+    }
+    return matches;
+  }, [sortedMovies, itemQuery, entry.movieId, movieMap]);
+  const filteredSeries = useMemo(() => {
+    const q = itemQuery.trim().toLowerCase();
+    if (!q) return sortedSeries;
+    const matches = sortedSeries.filter((s) =>
+      `${s.title} ${s.originalTitle ?? ''} ${s.startYear ?? ''}`.toLowerCase().includes(q),
+    );
+    if (entry.seriesId && !matches.some((s) => s.id === entry.seriesId)) {
+      const selected = seriesMap.get(entry.seriesId);
+      if (selected) return [selected, ...matches];
+    }
+    return matches;
+  }, [sortedSeries, itemQuery, entry.seriesId, seriesMap]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -103,6 +128,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
                 value={entry.mediaType ?? 'movie'}
                 onChange={(e) => {
                   const mt = e.target.value as 'movie' | 'series';
+                  setItemQuery('');
                   onChange({
                     ...entry,
                     mediaType: mt,
@@ -136,6 +162,30 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
             <label className="block text-xs text-zinc-400 mb-1">
               {entry.mediaType === 'series' ? 'Serie' : 'Película'}
             </label>
+            <div className="relative mb-1.5">
+              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={itemQuery}
+                onChange={(e) => setItemQuery(e.target.value)}
+                placeholder={
+                  entry.mediaType === 'series'
+                    ? 'Filtrar series por título o año...'
+                    : 'Filtrar películas por título o año...'
+                }
+                className="w-full pl-8 pr-8 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs focus:outline-none focus:border-amber-500/60"
+              />
+              {itemQuery && (
+                <button
+                  type="button"
+                  onClick={() => setItemQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-100 rounded"
+                  title="Limpiar filtro"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
             {entry.mediaType === 'series' ? (
               <select
                 value={entry.seriesId ?? ''}
@@ -143,7 +193,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
                 className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                 required
               >
-                {sortedSeries.map((s) => (
+                {filteredSeries.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title}
                   </option>
@@ -156,7 +206,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
                 className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
                 required
               >
-                {sortedMovies.map((m) => (
+                {filteredMovies.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.title} {m.year ? `(${m.year})` : ''}
                   </option>

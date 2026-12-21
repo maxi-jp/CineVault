@@ -35,6 +35,7 @@ import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { MovieEntryEditModal } from './MovieEntryEditModal';
 import { SeriesEntryEditModal } from './SeriesEntryEditModal';
 import { BacklogEntryEditModal } from './BacklogEntryEditModal';
+import { WantedItemEditModal } from './WantedItemEditModal';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
 
@@ -134,6 +135,7 @@ export const QuickView: React.FC<Props> = ({
   const [editingMovieEntry, setEditingMovieEntry] = useState<Partial<MovieEntryRow> | null>(null);
   const [editingSeriesEntry, setEditingSeriesEntry] = useState<Partial<SeriesEntryRow> | null>(null);
   const [editingWatchlistEntry, setEditingWatchlistEntry] = useState<Partial<WatchlistEntryRow> | null>(null);
+  const [editingWantedItem, setEditingWantedItem] = useState<Partial<WantedItemRow> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{
     entity: 'movie_entries' | 'series_entries' | 'watchlist_entries';
     id: number;
@@ -824,30 +826,55 @@ export const QuickView: React.FC<Props> = ({
 
                 {/* 3. Bottom section: full-width actions footer */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#232938]/80 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (item.kind === 'movie') {
-                        setEditingMovieEntry({
-                          movieId: item.movie.id,
-                          format: 'Blu-ray',
-                          acquiredAt: new Date().toISOString().slice(0, 10),
-                          owner: 'Familia',
-                        });
-                      } else {
-                        setEditingSeriesEntry({
-                          seriesId: item.serie.id,
-                          seasonLabel: String(item.entries.length + 1),
-                          format: 'digital',
-                          acquiredAt: new Date().toISOString().slice(0, 10),
-                        });
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 font-medium transition"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    {isMovie ? 'Añadir copia' : 'Añadir temporada'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (item.kind === 'movie') {
+                          setEditingMovieEntry({
+                            movieId: item.movie.id,
+                            format: 'Blu-ray',
+                            acquiredAt: new Date().toISOString().slice(0, 10),
+                            owner: 'Familia',
+                          });
+                        } else {
+                          setEditingSeriesEntry({
+                            seriesId: item.serie.id,
+                            seasonLabel: String(item.entries.length + 1),
+                            format: 'digital',
+                            acquiredAt: new Date().toISOString().slice(0, 10),
+                          });
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 font-medium transition"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      {isMovie ? 'Añadir copia' : 'Añadir temporada'}
+                    </button>
+
+                    {item.entries.length === 0 && !item.wanted && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingWantedItem({
+                            mediaType: item.kind,
+                            movieId: item.kind === 'movie' ? item.movie.id : null,
+                            seriesId: item.kind === 'series' ? item.serie.id : null,
+                            title,
+                            wantedType: 'download',
+                            fulfilled: false,
+                            notes: null,
+                            addedAt: new Date().toISOString().slice(0, 10),
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 font-medium transition"
+                        title="Añadir a la lista de buscados"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        Buscados
+                      </button>
+                    )}
+                  </div>
 
                   {item.watch && (
                     <button
@@ -948,6 +975,14 @@ export const QuickView: React.FC<Props> = ({
           onZoomCover={onZoomCover}
           onChange={setEditingCatalogMovie}
           onClose={() => setEditingCatalogMovie(null)}
+        />
+      )}
+
+      {editingWantedItem && (
+        <WantedItemEditModal
+          item={editingWantedItem}
+          onChange={setEditingWantedItem}
+          onClose={() => setEditingWantedItem(null)}
         />
       )}
 

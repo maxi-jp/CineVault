@@ -41,7 +41,10 @@ export default defineConfig({
             urlPattern: /\/api\/covers\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'cinevault-covers-webp',
+              cacheName: 'cinevault-covers-webp-v2',
+              cacheableResponse: {
+                statuses: [200],
+              },
               expiration: {
                 maxEntries: 2500,
                 maxAgeSeconds: 60 * 60 * 24 * 30,

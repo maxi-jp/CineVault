@@ -914,6 +914,7 @@ export const QuickView: React.FC<Props> = ({
                                           mediaType: 'episode',
                                           episodeId: ep.id,
                                           status: 'watched',
+                                          addedAt: new Date().toISOString().slice(0, 10),
                                           priority: 0,
                                         },
                                       )

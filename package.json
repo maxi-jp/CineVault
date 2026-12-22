@@ -1,6 +1,6 @@
 {
   "name": "movies-db",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "private": true,
   "description": "Gestor familiar offline-first de colección de películas, series y watch backlog (PWA & API)",
   "workspaces": [

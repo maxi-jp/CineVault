@@ -93,7 +93,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
       seriesId: entry.mediaType === 'series' ? Number(entry.seriesId) : null,
       episodeId: entry.mediaType === 'episode' ? Number(entry.episodeId) : null,
       status: entry.status ?? 'to_watch',
-      addedAt: entry.id ? (entry.addedAt || null) : (entry.addedAt || new Date().toISOString().slice(0, 10)),
+      addedAt: entry.addedAt || null,
       watchedAt: entry.watchedAt || null,
       watchedDateText: entry.watchedDateText || null,
       rating:

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Search, Trash2, Upload, X } from 'lucide-react';
+import { FORMAT_OPTIONS } from '@movies-db/shared';
 import type {
   MovieEntryRow,
   SeriesEntryRow,
@@ -65,6 +66,20 @@ export const SeriesEntryEditModal: React.FC<Props> = ({
     return matches;
   }, [sortedSeries, seriesQuery, entry.seriesId, seriesMap]);
 
+  const formatOptions = useMemo(() => {
+    const extra = ((import.meta.env.VITE_EXTRA_FORMATS as string | undefined) ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const set = new Set<string>([...FORMAT_OPTIONS, ...extra]);
+    movieEntries.forEach((e) => {
+      if (e.format) set.add(e.format);
+    });
+    seriesEntries.forEach((e) => {
+      if (e.format) set.add(e.format);
+    });
+    return [...set];
+  }, [movieEntries, seriesEntries]);
   const digitalQualityOptions = useMemo(
     () => buildDigitalQualityOptions(movieEntries, seriesEntries),
     [movieEntries, seriesEntries],
@@ -201,6 +216,20 @@ export const SeriesEntryEditModal: React.FC<Props> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
+              <label className="block text-xs text-zinc-400 mb-1">Formato</label>
+              <select
+                value={entry.format || 'digital'}
+                onChange={(e) => onChange({ ...entry, format: e.target.value })}
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+              >
+                {formatOptions.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="block text-xs text-zinc-400 mb-1">Soporte / Disco duro</label>
               <select
                 value={entry.storageId ?? ''}
@@ -220,6 +249,9 @@ export const SeriesEntryEditModal: React.FC<Props> = ({
                 ))}
               </select>
             </div>
+          </div>
+
+          {(entry.format || 'digital').toLowerCase() === 'digital' && (
             <div>
               <label className="block text-xs text-zinc-400 mb-1">Calidad digital</label>
               <select
@@ -235,7 +267,7 @@ export const SeriesEntryEditModal: React.FC<Props> = ({
                 ))}
               </select>
             </div>
-          </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

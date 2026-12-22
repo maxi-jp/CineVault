@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { normalizeCountryName } from '@movies-db/shared';
 
 export interface MovieMetadataResult {
   title: string | null;
@@ -122,7 +123,8 @@ async function fetchWikidataMovie(
     const labels = await resolveWikidataLabels([...directorIds, ...countryIds, ...genreIds]);
 
     const director = directorIds.map((id) => labels.get(id)).filter(Boolean).join(', ') || null;
-    const country = countryIds.map((id) => labels.get(id)).filter(Boolean)[0] ?? null;
+    const rawCountry = countryIds.map((id) => labels.get(id)).filter(Boolean)[0] ?? null;
+    const country = normalizeCountryName(rawCountry);
     const genres = genreIds
       .map((id) => labels.get(id))
       .filter((g): g is string => Boolean(g))

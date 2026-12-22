@@ -1,3 +1,4 @@
+import { normalizeCountryName } from '@movies-db/shared';
 import type { MovieLookupMetadata } from './syncService';
 
 async function resolveWikidataLabels(qids: string[]): Promise<Map<string, string>> {
@@ -66,7 +67,8 @@ export async function lookupMovieMetadataDirect(
     const labels = await resolveWikidataLabels([...directorIds, ...countryIds, ...genreIds]);
 
     const director = directorIds.map((id) => labels.get(id)).filter(Boolean).join(', ') || null;
-    const country = countryIds.map((id) => labels.get(id)).filter(Boolean)[0] ?? null;
+    const rawCountry = countryIds.map((id) => labels.get(id)).filter(Boolean)[0] ?? null;
+    const country = normalizeCountryName(rawCountry);
     const genres = genreIds
       .map((id) => labels.get(id))
       .filter((g): g is string => Boolean(g))

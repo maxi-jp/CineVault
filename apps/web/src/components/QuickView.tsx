@@ -42,6 +42,7 @@ import { WatchStatusIcon } from './WatchStatusIcon';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
 import { getSortTitle } from '../utils/sortTitle';
+import { formatCountryBadge } from '../utils/countryUtils';
 
 interface Props {
   movies: MovieRow[];
@@ -694,9 +695,23 @@ export const QuickView: React.FC<Props> = ({
                           V.O.: {originalTitle}
                         </div>
                       )}
-                      {subtitle && (
-                        <p className="text-xs text-zinc-400 truncate mt-0.5">{subtitle}</p>
-                      )}
+                      {(() => {
+                        const country = formatCountryBadge(
+                          isMovie ? item.movie.country : item.serie.country,
+                        );
+                        if (!subtitle && !country) return null;
+                        return (
+                          <p className="text-xs text-zinc-400 truncate mt-0.5">
+                            {subtitle}
+                            {country && (
+                              <>
+                                {subtitle ? ' · ' : ''}
+                                <span title={country.tooltip}>{country.text}</span>
+                              </>
+                            )}
+                          </p>
+                        );
+                      })()}
                     </div>
 
                     <button

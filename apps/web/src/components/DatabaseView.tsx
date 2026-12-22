@@ -37,6 +37,7 @@ import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
 import { compareSortTitle } from '../utils/sortTitle';
+import { formatCountryBadge } from '../utils/countryUtils';
 
 interface Props {
   movies: MovieRow[];
@@ -430,9 +431,20 @@ export const DatabaseView: React.FC<Props> = ({
                   </div>
                 )}
                 <p className="text-xs text-zinc-400 truncate">
-                  {[m.director, m.year, m.durationMin ? `${m.durationMin} min` : null, m.country]
+                  {[m.director, m.year, m.durationMin ? `${m.durationMin} min` : null]
                     .filter(Boolean)
                     .join(' · ')}
+                  {(() => {
+                    const c = formatCountryBadge(m.country);
+                    if (!c) return null;
+                    const hasPrev = Boolean(m.director || m.year || m.durationMin);
+                    return (
+                      <>
+                        {hasPrev ? ' · ' : ''}
+                        <span title={c.tooltip}>{c.text}</span>
+                      </>
+                    );
+                  })()}
                 </p>
                 {m.genres?.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-0.5">
@@ -536,9 +548,20 @@ export const DatabaseView: React.FC<Props> = ({
                   </div>
                 )}
                 <p className="text-xs text-zinc-400 truncate">
-                  {[s.startYear, s.totalSeasons ? `${s.totalSeasons} temp.` : null, s.platform, s.country]
+                  {[s.startYear, s.totalSeasons ? `${s.totalSeasons} temp.` : null, s.platform]
                     .filter(Boolean)
                     .join(' · ')}
+                  {(() => {
+                    const c = formatCountryBadge(s.country);
+                    if (!c) return null;
+                    const hasPrev = Boolean(s.startYear || s.totalSeasons || s.platform);
+                    return (
+                      <>
+                        {hasPrev ? ' · ' : ''}
+                        <span title={c.tooltip}>{c.text}</span>
+                      </>
+                    );
+                  })()}
                 </p>
                 {s.genres?.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-0.5">

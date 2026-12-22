@@ -343,38 +343,40 @@ export const BacklogView: React.FC<Props> = ({
                     />
                   </button>
                 )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    {w.mediaType === 'movie' ? (
-                      <Film className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    ) : (
-                      <Tv className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                    )}
-                    <h3 className="font-semibold text-zinc-100 truncate">{title}</h3>
-                    {showDbIds && (
-                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{w.id}</span>
-                    )}
-                  </div>
-                  {subtitle && <p className="text-xs text-zinc-400 truncate mt-0.5">{subtitle}</p>}
-                </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      {w.mediaType === 'movie' ? (
+                        <Film className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      ) : (
+                        <Tv className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      )}
+                      <h3 className="font-semibold text-zinc-100 truncate">{title}</h3>
+                      {showDbIds && (
+                        <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{w.id}</span>
+                      )}
+                    </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  {w.status !== 'watched' && (
-                    <button
-                      onClick={() => markWatched(w)}
-                      className="p-1.5 text-zinc-400 hover:text-emerald-400 rounded-md hover:bg-zinc-800/60"
-                      title="Marcar como vista"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setEditing(w)}
-                    className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60"
-                    title="Editar"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                  </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {w.status !== 'watched' && (
+                        <button
+                          onClick={() => markWatched(w)}
+                          className="p-1.5 text-zinc-400 hover:text-emerald-400 rounded-md hover:bg-zinc-800/60"
+                          title="Marcar como vista"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setEditing(w)}
+                        className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60"
+                        title="Editar"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  {subtitle && <p className="text-xs text-zinc-400 truncate">{subtitle}</p>}
                 </div>
               </div>
 

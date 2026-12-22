@@ -9,6 +9,7 @@ import {
 } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { CoverImage } from './CoverImage';
+import { GenreTagInput } from './GenreTagInput';
 import { normalizeCountryName, normalizeGenres } from '@movies-db/shared';
 import { COUNTRY_OPTIONS } from '../utils/countryUtils';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -315,13 +316,11 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs text-zinc-400 mb-1">Géneros (separados por comas)</label>
-          <input
-            type="text"
-            placeholder="Acción, thriller, drama..."
-            value={Array.isArray(movie.genres) ? movie.genres.join(', ') : (movie.genres ?? '')}
-            onChange={(e) => onChange({ ...movie, genres: e.target.value as unknown as string[] })}
-            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+          <label className="block text-xs text-zinc-400 mb-1">Géneros</label>
+          <GenreTagInput
+            value={movie.genres}
+            onChange={(genres) => onChange({ ...movie, genres })}
+            placeholder="Añadir género (Enter o coma)..."
           />
         </div>
 
@@ -566,13 +565,11 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs text-zinc-400 mb-1">Géneros (separados por comas)</label>
-          <input
-            type="text"
-            placeholder="Ciencia ficción, drama..."
-            value={Array.isArray(serie.genres) ? serie.genres.join(', ') : (serie.genres ?? '')}
-            onChange={(e) => onChange({ ...serie, genres: e.target.value as unknown as string[] })}
-            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+          <label className="block text-xs text-zinc-400 mb-1">Géneros</label>
+          <GenreTagInput
+            value={serie.genres}
+            onChange={(genres) => onChange({ ...serie, genres })}
+            placeholder="Añadir género (Enter o coma)..."
           />
         </div>
 

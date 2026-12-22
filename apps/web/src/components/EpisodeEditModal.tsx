@@ -212,6 +212,17 @@ export const EpisodeEditModal: React.FC<Props> = ({
           )}
         </div>
 
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Título original (V.O.)</label>
+          <input
+            type="text"
+            placeholder="Título original"
+            value={episode.originalTitle ?? ''}
+            onChange={(e) => onChange({ ...episode, originalTitle: e.target.value || null })}
+            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+          />
+        </div>
+
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-xs text-zinc-400 mb-1">Director</label>
@@ -239,17 +250,6 @@ export const EpisodeEditModal: React.FC<Props> = ({
               className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
           </div>
-        </div>
-
-        <div>
-          <label className="block text-xs text-zinc-400 mb-1">Título original (V.O.)</label>
-          <input
-            type="text"
-            placeholder="Título original"
-            value={episode.originalTitle ?? ''}
-            onChange={(e) => onChange({ ...episode, originalTitle: e.target.value || null })}
-            className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-          />
         </div>
 
         <div>

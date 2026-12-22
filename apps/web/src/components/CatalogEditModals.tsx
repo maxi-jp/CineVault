@@ -9,6 +9,7 @@ import {
 } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { CoverImage } from './CoverImage';
+import { COUNTRY_OPTIONS } from '../utils/countryUtils';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 
@@ -300,11 +301,17 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
             <label className="block text-xs text-zinc-400 mb-1">País</label>
             <input
               type="text"
-              placeholder="País"
+              list="movie-country-options"
+              placeholder="Ej. Estados Unidos, España..."
               value={movie.country ?? ''}
               onChange={(e) => onChange({ ...movie, country: e.target.value })}
               className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             />
+            <datalist id="movie-country-options">
+              {COUNTRY_OPTIONS.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
           </div>
         </div>
 
@@ -548,11 +555,17 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
           <label className="block text-xs text-zinc-400 mb-1">País</label>
           <input
             type="text"
-            placeholder="País"
+            list="series-country-options"
+            placeholder="Ej. Estados Unidos, España..."
             value={serie.country ?? ''}
             onChange={(e) => onChange({ ...serie, country: e.target.value })}
             className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
           />
+          <datalist id="series-country-options">
+            {COUNTRY_OPTIONS.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
         </div>
 
         <div>

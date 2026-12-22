@@ -195,6 +195,15 @@ const ALIAS_TO_CODE: Record<string, string> = {
   india: 'IN',
 };
 
+const TOP_COUNTRY_CODES = ['US', 'ES', 'JP'];
+
+export const COUNTRY_OPTIONS: string[] = [
+  ...TOP_COUNTRY_CODES.map((code) => BY_CODE.get(code)!.name),
+  ...COUNTRIES.filter((c) => !TOP_COUNTRY_CODES.includes(c.code))
+    .map((c) => c.name)
+    .sort((a, b) => a.localeCompare(b, 'es')),
+];
+
 export interface FormattedCountry {
   text: string;
   tooltip: string;

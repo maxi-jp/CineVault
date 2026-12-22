@@ -1,6 +1,6 @@
 {
   "name": "movies-db",
-  "version": "2.2.10",
+  "version": "2.2.11",
   "private": true,
   "description": "Gestor familiar offline-first de colección de películas, series y watch backlog (PWA & API)",
   "workspaces": [
@@ -19,6 +19,8 @@
     "db:import-fa-episodes:apply": "npm --workspace=apps/api run db:import-fa-episodes:apply",
     "db:normalize-countries": "npm --workspace=apps/api run db:normalize-countries",
     "db:normalize-countries:apply": "npm --workspace=apps/api run db:normalize-countries:apply",
+    "db:normalize-genres": "npm --workspace=apps/api run db:normalize-genres",
+    "db:normalize-genres:apply": "npm --workspace=apps/api run db:normalize-genres:apply",
     "db:fetch-covers": "npm --workspace=apps/api run db:fetch-covers",
     "test": "npm --workspace=apps/api run test"
   },

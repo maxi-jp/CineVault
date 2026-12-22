@@ -13,6 +13,8 @@
     "db:import-fa-episodes:apply": "tsx src/scripts/import-fa-episodes.ts --apply",
     "db:normalize-countries": "tsx src/scripts/normalize-countries.ts",
     "db:normalize-countries:apply": "tsx src/scripts/normalize-countries.ts --apply",
+    "db:normalize-genres": "tsx src/scripts/normalize-genres.ts",
+    "db:normalize-genres:apply": "tsx src/scripts/normalize-genres.ts --apply",
     "db:fetch-covers": "tsx src/scripts/fetch-covers.ts",
     "test": "vitest run"
   },

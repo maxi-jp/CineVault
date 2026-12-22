@@ -1,4 +1,4 @@
-import { normalizeCountryName } from '@movies-db/shared';
+import { normalizeCountryName, normalizeGenres } from '@movies-db/shared';
 import type { MovieLookupMetadata } from './syncService';
 
 async function resolveWikidataLabels(qids: string[]): Promise<Map<string, string>> {
@@ -69,10 +69,11 @@ export async function lookupMovieMetadataDirect(
     const director = directorIds.map((id) => labels.get(id)).filter(Boolean).join(', ') || null;
     const rawCountry = countryIds.map((id) => labels.get(id)).filter(Boolean)[0] ?? null;
     const country = normalizeCountryName(rawCountry);
-    const genres = genreIds
-      .map((id) => labels.get(id))
-      .filter((g): g is string => Boolean(g))
-      .slice(0, 5);
+    const genres = normalizeGenres(
+      genreIds
+        .map((id) => labels.get(id))
+        .filter((g): g is string => Boolean(g)),
+    ).slice(0, 5);
 
     const durRaw = claims.P2047?.[0]?.mainsnak?.datavalue?.value?.amount;
     const durationMin = durRaw ? Math.round(Math.abs(Number(durRaw))) || null : null;

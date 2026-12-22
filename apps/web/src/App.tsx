@@ -65,9 +65,9 @@ export function App() {
   const wantedItems = useLiveQuery(() => localDb.wantedItems.toArray(), [], []);
   const pendingCount = useLiveQuery(() => localDb.syncQueue.count(), [], 0);
 
-  async function handleSync() {
+  async function handleSync(force = false) {
     setSyncing(true);
-    const res = await syncFromServer();
+    const res = await syncFromServer({ force });
     setIsOnline(res.online);
     if (res.syncedAt) setLastSyncedAt(res.syncedAt);
     setSyncing(false);
@@ -126,8 +126,9 @@ export function App() {
               </span>
             )}
             <button
-              onClick={handleSync}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition ${
+              onClick={() => handleSync(true)}
+              disabled={syncing}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition disabled:opacity-60 ${
                 isOnline
                   ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
                   : 'bg-zinc-800/80 text-zinc-400 border-zinc-700 hover:text-zinc-200'
@@ -264,7 +265,7 @@ export function App() {
             onToggleShowDbIds={handleToggleShowDbIds}
             enableMetadataLookup={enableMetadataLookup}
             onToggleMetadataLookup={handleToggleMetadataLookup}
-            onSyncNow={handleSync}
+            onSyncNow={() => handleSync(true)}
             stats={{
               movies: movies.length,
               series: series.length,

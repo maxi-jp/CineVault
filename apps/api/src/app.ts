@@ -17,7 +17,7 @@ export async function buildApp(opts?: { inMemoryDb?: boolean }): Promise<Fastify
   await initDatabase({ inMemory: opts?.inMemoryDb });
 
   const app = Fastify({ logger: false });
-  await app.register(cors, { origin: true });
+  await app.register(cors, { origin: true, exposedHeaders: ['ETag'] });
   await app.register(compress);
 
   app.addHook('onResponse', async (req, reply) => {

@@ -180,7 +180,7 @@ export async function pushPendingMutations(): Promise<{ pushed: number; remainin
   }
 }
 
-export async function syncFromServer(): Promise<{
+export async function syncFromServer(opts?: { force?: boolean }): Promise<{
   syncedAt: string;
   online: boolean;
   unchanged?: boolean;
@@ -188,12 +188,13 @@ export async function syncFromServer(): Promise<{
   try {
     // Push-before-Pull: always flush queued offline mutations before pulling snapshot
     const pushRes = await pushPendingMutations();
-    if (pushRes.pushed > 0) {
+    if (pushRes.pushed > 0 || opts?.force) {
       localStorage.removeItem(SNAPSHOT_ETAG_KEY);
     }
 
-    const prevEtag = localStorage.getItem(SNAPSHOT_ETAG_KEY);
+    const prevEtag = opts?.force ? null : localStorage.getItem(SNAPSHOT_ETAG_KEY);
     const res = await fetch(apiUrl('/api/sync/snapshot'), {
+      cache: 'no-store',
       headers: prevEtag ? { 'If-None-Match': prevEtag } : undefined,
       signal: AbortSignal.timeout(20000),
     });
@@ -210,10 +211,6 @@ export async function syncFromServer(): Promise<{
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const newEtag = res.headers.get('etag');
-    if (newEtag) {
-      localStorage.setItem(SNAPSHOT_ETAG_KEY, newEtag);
-    }
-
     const snap = await res.json();
     await localDb.transaction(
       'rw',
@@ -252,6 +249,9 @@ export async function syncFromServer(): Promise<{
         ]);
       },
     );
+    if (newEtag) {
+      localStorage.setItem(SNAPSHOT_ETAG_KEY, newEtag);
+    }
     return { syncedAt: snap.syncedAt, online: true };
   } catch {
     const last = await localDb.meta.get('lastSyncedAt');

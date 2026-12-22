@@ -11,6 +11,8 @@
     "db:import-fa:apply": "tsx src/scripts/import-filmaffinity.ts --apply",
     "db:import-fa-episodes": "tsx src/scripts/import-fa-episodes.ts",
     "db:import-fa-episodes:apply": "tsx src/scripts/import-fa-episodes.ts --apply",
+    "db:normalize-countries": "tsx src/scripts/normalize-countries.ts",
+    "db:normalize-countries:apply": "tsx src/scripts/normalize-countries.ts --apply",
     "db:fetch-covers": "tsx src/scripts/fetch-covers.ts",
     "test": "vitest run"
   },

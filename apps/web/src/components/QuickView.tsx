@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { FORMAT_OPTIONS } from '@movies-db/shared';
 import type {
+  EpisodeRow,
   MovieEntryRow,
   MovieRow,
   SeriesEntryRow,
@@ -32,16 +33,19 @@ import { CardCoverBackground } from './CardCoverBackground';
 import { CoverImage } from './CoverImage';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
+import { EpisodeEditModal } from './EpisodeEditModal';
 import { MovieEntryEditModal } from './MovieEntryEditModal';
 import { SeriesEntryEditModal } from './SeriesEntryEditModal';
 import { BacklogEntryEditModal } from './BacklogEntryEditModal';
 import { WantedItemEditModal } from './WantedItemEditModal';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
+import { getSortTitle } from '../utils/sortTitle';
 
 interface Props {
   movies: MovieRow[];
   series: SeriesRow[];
+  episodes: EpisodeRow[];
   movieEntries: MovieEntryRow[];
   seriesEntries: SeriesEntryRow[];
   storageMedia: StorageMediaRow[];
@@ -100,6 +104,7 @@ const PAGE_SIZE = 80;
 export const QuickView: React.FC<Props> = ({
   movies,
   series,
+  episodes,
   movieEntries,
   seriesEntries,
   storageMedia,
@@ -132,6 +137,8 @@ export const QuickView: React.FC<Props> = ({
 
   const [editingCatalogMovie, setEditingCatalogMovie] = useState<Partial<MovieRow> | null>(null);
   const [editingCatalogSeries, setEditingCatalogSeries] = useState<Partial<SeriesRow> | null>(null);
+  const [editingEpisode, setEditingEpisode] = useState<Partial<EpisodeRow> | null>(null);
+  const [expandedEpisodeSeriesIds, setExpandedEpisodeSeriesIds] = useState<Set<number>>(() => new Set());
   const [editingMovieEntry, setEditingMovieEntry] = useState<Partial<MovieEntryRow> | null>(null);
   const [editingSeriesEntry, setEditingSeriesEntry] = useState<Partial<SeriesEntryRow> | null>(null);
   const [editingWatchlistEntry, setEditingWatchlistEntry] = useState<Partial<WatchlistEntryRow> | null>(null);
@@ -228,6 +235,34 @@ export const QuickView: React.FC<Props> = ({
     return map;
   }, [watchlist]);
 
+  const episodeWatchMap = useMemo(() => {
+    const map = new Map<number, WatchlistEntryRow>();
+    for (const w of watchlist) {
+      if (w.mediaType !== 'episode' || !w.episodeId) continue;
+      map.set(w.episodeId, w);
+    }
+    return map;
+  }, [watchlist]);
+
+  const episodesBySeries = useMemo(() => {
+    const map = new Map<number, EpisodeRow[]>();
+    for (const ep of episodes) {
+      const list = map.get(ep.seriesId) ?? [];
+      list.push(ep);
+      map.set(ep.seriesId, list);
+    }
+    for (const [id, list] of map.entries()) {
+      list.sort(
+        (a, b) =>
+          (a.seasonNumber ?? 999) - (b.seasonNumber ?? 999) ||
+          (a.episodeNumber ?? 999) - (b.episodeNumber ?? 999) ||
+          (a.title ?? '').localeCompare(b.title ?? '', 'es', { numeric: true }),
+      );
+      map.set(id, list);
+    }
+    return map;
+  }, [episodes]);
+
   const movieWantedMap = useMemo(() => {
     const map = new Map<number, WantedItemRow>();
     for (const w of wantedItems) {
@@ -258,7 +293,7 @@ export const QuickView: React.FC<Props> = ({
         entries: movieEntriesByMovie.get(m.id) ?? [],
         watch: movieWatchMap.get(m.id),
         wanted: movieWantedMap.get(m.id),
-        sortTitle: m.title,
+        sortTitle: getSortTitle(m),
         sortYear: m.year ?? 0,
       });
     }
@@ -270,7 +305,7 @@ export const QuickView: React.FC<Props> = ({
         entries: seriesEntriesBySeries.get(s.id) ?? [],
         watch: seriesWatchMap.get(s.id),
         wanted: seriesWantedMap.get(s.id),
-        sortTitle: s.title,
+        sortTitle: getSortTitle(s),
         sortYear: s.startYear ?? 0,
       });
     }
@@ -346,17 +381,17 @@ export const QuickView: React.FC<Props> = ({
     list.sort((a, b) => {
       let cmp = 0;
       if (sortField === 'title') {
-        cmp = a.sortTitle.localeCompare(b.sortTitle, 'es');
+        cmp = a.sortTitle.localeCompare(b.sortTitle, 'es', { numeric: true });
       } else if (sortField === 'year') {
         cmp = a.sortYear - b.sortYear;
       } else {
         const dA = a.entries[0]?.acquiredAt ?? '';
         const dB = b.entries[0]?.acquiredAt ?? '';
-        if (!dA && !dB) return a.sortTitle.localeCompare(b.sortTitle, 'es');
+        if (!dA && !dB) return a.sortTitle.localeCompare(b.sortTitle, 'es', { numeric: true });
         if (!dA) return 1;
         if (!dB) return -1;
         cmp = dA.localeCompare(dB);
-        if (cmp === 0) cmp = a.sortTitle.localeCompare(b.sortTitle, 'es');
+        if (cmp === 0) cmp = a.sortTitle.localeCompare(b.sortTitle, 'es', { numeric: true });
       }
       return sortAsc ? cmp : -cmp;
     });
@@ -822,6 +857,104 @@ export const QuickView: React.FC<Props> = ({
                   )}
                 </div>
 
+                {/* 2b. Collapsible episodes section for series */}
+                {!isMovie && (() => {
+                  const sEps = episodesBySeries.get(item.serie.id) ?? [];
+                  if (sEps.length === 0) return null;
+                  const isOpen = expandedEpisodeSeriesIds.has(item.serie.id);
+                  return (
+                    <div className="space-y-1.5 pt-1.5 border-t border-[#232938]/60">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpandedEpisodeSeriesIds((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(item.serie.id)) next.delete(item.serie.id);
+                            else next.add(item.serie.id);
+                            return next;
+                          });
+                        }}
+                        className="text-xs font-medium text-sky-300 hover:text-sky-200 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/25"
+                      >
+                        {isOpen ? 'Ocultar episodios' : `Episodios (${sEps.length})`}
+                      </button>
+                      {isOpen && (
+                        <div className="space-y-1">
+                          {sEps.map((ep) => {
+                            const epWatch = episodeWatchMap.get(ep.id);
+                            return (
+                              <div
+                                key={ep.id}
+                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#0b0d12]/70 border border-[#232938] text-xs"
+                              >
+                                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                  {(ep.seasonNumber != null || ep.episodeNumber != null) && (
+                                    <span className="font-mono text-amber-400 shrink-0">
+                                      {ep.seasonNumber != null ? `T${ep.seasonNumber}` : ''}
+                                      {ep.episodeNumber != null ? `E${String(ep.episodeNumber).padStart(2, '0')}` : ''}
+                                    </span>
+                                  )}
+                                  <span className="text-zinc-200 truncate">{ep.title}</span>
+                                  {epWatch?.status === 'watched' && (
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                  )}
+                                  {epWatch?.rating != null && (
+                                    <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0">
+                                      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                                      {epWatch.rating.toFixed(1)}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingWatchlistEntry(
+                                        epWatch ?? {
+                                          mediaType: 'episode',
+                                          episodeId: ep.id,
+                                          status: 'watched',
+                                          priority: 0,
+                                        },
+                                      )
+                                    }
+                                    className="p-1 text-zinc-400 hover:text-sky-300 rounded hover:bg-zinc-800/60"
+                                    title={epWatch ? 'Editar en backlog' : 'Puntuar / añadir al backlog'}
+                                  >
+                                    <Bookmark className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingEpisode(ep)}
+                                    className="p-1 text-zinc-400 hover:text-amber-300 rounded hover:bg-zinc-800/60"
+                                    title="Editar episodio"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingEpisode({
+                                seriesId: item.serie.id,
+                                seasonNumber: sEps[sEps.length - 1]?.seasonNumber ?? 1,
+                                episodeNumber: (sEps[sEps.length - 1]?.episodeNumber ?? 0) + 1,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-xs text-amber-400 hover:text-amber-300 px-1 pt-0.5"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Añadir episodio
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 {/* 3. Bottom section: full-width actions footer */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#232938]/80 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
@@ -941,11 +1074,22 @@ export const QuickView: React.FC<Props> = ({
           entry={editingWatchlistEntry}
           movies={movies}
           series={series}
+          episodes={episodes}
           onChange={setEditingWatchlistEntry}
           onClose={() => setEditingWatchlistEntry(null)}
           onRequestDelete={(id, label) =>
             setConfirmDelete({ entity: 'watchlist_entries', id, label })
           }
+        />
+      )}
+
+      {editingEpisode && (
+        <EpisodeEditModal
+          episode={editingEpisode}
+          series={series}
+          allowDelete={allowCatalogDelete}
+          onChange={setEditingEpisode}
+          onClose={() => setEditingEpisode(null)}
         />
       )}
 

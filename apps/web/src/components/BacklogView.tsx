@@ -7,29 +7,27 @@ import {
   Star,
   Plus,
   Edit3,
-  Trash2,
   X,
-  Check,
   Film,
   Tv,
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
 import {
-  WATCHLIST_STATUS_OPTIONS,
   WATCHLIST_STATUS_LABELS,
   type WatchlistStatus,
 } from '@movies-db/shared';
-import type { MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
+import type { EpisodeRow, MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
 import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { BacklogEntryEditModal } from './BacklogEntryEditModal';
 import { CoverImage } from './CoverImage';
-import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
-import { useModalHistory } from '../hooks/useModalHistory';
+import { compareSortTitle } from '../utils/sortTitle';
 
 interface Props {
   movies: MovieRow[];
   series: SeriesRow[];
+  episodes?: EpisodeRow[];
   watchlist: WatchlistEntryRow[];
   showDbIds?: boolean;
   onZoomCover?: (url: string, title: string) => void;
@@ -40,6 +38,7 @@ interface Props {
 export const BacklogView: React.FC<Props> = ({
   movies,
   series,
+  episodes = [],
   watchlist,
   showDbIds = false,
   onZoomCover,
@@ -51,30 +50,16 @@ export const BacklogView: React.FC<Props> = ({
       ? subTabParam
       : 'to_watch';
   const setStatusTab = (next: 'to_watch' | 'watching' | 'watched' | 'all') => onChangeSubTab?.(next);
-  const [typeFilter, setTypeFilter] = useState<'all' | 'movie' | 'series'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'movie' | 'series' | 'episode'>('all');
   const [search, setSearch] = useState('');
   const [sortField, setSortField] = useState<'priority' | 'title' | 'addedAt' | 'watchedAt' | 'rating'>('priority');
   const [sortAsc, setSortAsc] = useState(true);
   const [editing, setEditing] = useState<Partial<WatchlistEntryRow> | null>(null);
-  const [itemQuery, setItemQuery] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<{ id: number; label: string } | null>(null);
-
-  useLockBodyScroll(Boolean(editing));
-  useModalHistory(Boolean(editing), () => {
-    setItemQuery('');
-    setEditing(null);
-  });
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
-  const sortedMovies = useMemo(
-    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
-    [movies],
-  );
-  const sortedSeries = useMemo(
-    () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
-    [series],
-  );
+  const episodeMap = useMemo(() => new Map(episodes.map((ep) => [ep.id, ep])), [episodes]);
 
   const counts = useMemo(() => {
     const c = { to_watch: 0, watching: 0, watched: 0, all: watchlist.length };
@@ -92,11 +77,19 @@ export const BacklogView: React.FC<Props> = ({
       .filter((w) => {
         if (statusTab !== 'all' && w.status !== statusTab) return false;
         if (typeFilter !== 'all' && w.mediaType !== typeFilter) return false;
-        const item = w.mediaType === 'movie' && w.movieId ? movieMap.get(w.movieId) : w.seriesId ? seriesMap.get(w.seriesId) : undefined;
+        const ep = w.mediaType === 'episode' && w.episodeId ? episodeMap.get(w.episodeId) : undefined;
+        const item =
+          w.mediaType === 'movie' && w.movieId
+            ? movieMap.get(w.movieId)
+            : w.mediaType === 'series' && w.seriesId
+              ? seriesMap.get(w.seriesId)
+              : ep;
+        const parentSeries = ep ? seriesMap.get(ep.seriesId) : undefined;
         if (q) {
           const hay = [
             item?.title,
             item?.originalTitle,
+            parentSeries?.title,
             w.sourceNote,
             w.progressNote,
             w.review,
@@ -114,9 +107,23 @@ export const BacklogView: React.FC<Props> = ({
           return sortAsc ? cmp : -cmp;
         }
         if (sortField === 'title') {
-          const tA = (a.mediaType === 'movie' && a.movieId ? movieMap.get(a.movieId)?.title : a.seriesId ? seriesMap.get(a.seriesId)?.title : '') ?? '';
-          const tB = (b.mediaType === 'movie' && b.movieId ? movieMap.get(b.movieId)?.title : b.seriesId ? seriesMap.get(b.seriesId)?.title : '') ?? '';
-          const cmp = tA.localeCompare(tB, 'es');
+          const itemA =
+            a.mediaType === 'movie' && a.movieId
+              ? movieMap.get(a.movieId)
+              : a.mediaType === 'series' && a.seriesId
+                ? seriesMap.get(a.seriesId)
+                : a.episodeId
+                  ? episodeMap.get(a.episodeId)
+                  : undefined;
+          const itemB =
+            b.mediaType === 'movie' && b.movieId
+              ? movieMap.get(b.movieId)
+              : b.mediaType === 'series' && b.seriesId
+                ? seriesMap.get(b.seriesId)
+                : b.episodeId
+                  ? episodeMap.get(b.episodeId)
+                  : undefined;
+          const cmp = compareSortTitle(itemA, itemB);
           return sortAsc ? cmp : -cmp;
         }
         if (sortField === 'addedAt' || sortField === 'watchedAt') {
@@ -137,7 +144,7 @@ export const BacklogView: React.FC<Props> = ({
         const cmp = rA - rB;
         return sortAsc ? cmp : -cmp;
       });
-  }, [watchlist, statusTab, typeFilter, search, sortField, sortAsc, movieMap, seriesMap]);
+  }, [watchlist, statusTab, typeFilter, search, sortField, sortAsc, movieMap, seriesMap, episodeMap]);
 
   async function markWatched(w: WatchlistEntryRow) {
     const today = new Date().toISOString().slice(0, 10);
@@ -163,39 +170,6 @@ export const BacklogView: React.FC<Props> = ({
         lastEpisode: null,
       },
     });
-  }
-
-  async function saveEntry(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editing) return;
-    const payload = {
-      mediaType: editing.mediaType ?? 'movie',
-      movieId: editing.mediaType === 'movie' ? Number(editing.movieId) : null,
-      seriesId: editing.mediaType === 'series' ? Number(editing.seriesId) : null,
-      status: editing.status ?? 'to_watch',
-      addedAt: editing.id ? (editing.addedAt || null) : (editing.addedAt || new Date().toISOString().slice(0, 10)),
-      watchedAt: editing.watchedAt || null,
-      watchedDateText: editing.watchedDateText || null,
-      rating: editing.rating !== undefined && editing.rating !== null && String(editing.rating) !== ''
-        ? Number(editing.rating)
-        : null,
-      review: editing.review || null,
-      lastSeason: editing.lastSeason !== undefined && editing.lastSeason !== null && String(editing.lastSeason) !== ''
-        ? Number(editing.lastSeason)
-        : null,
-      lastEpisode: editing.lastEpisode !== undefined && editing.lastEpisode !== null && String(editing.lastEpisode) !== ''
-        ? Number(editing.lastEpisode)
-        : null,
-      progressNote: editing.progressNote || null,
-      sourceNote: editing.sourceNote || null,
-      priority: editing.priority ?? 0,
-    };
-    if (editing.id) {
-      await mutateOfflineFirst('watchlist_entries', 'update', { recordId: editing.id, payload });
-    } else {
-      await mutateOfflineFirst('watchlist_entries', 'create', { payload });
-    }
-    setEditing(null);
   }
 
   const statusBadge = (status: WatchlistStatus) => {
@@ -280,12 +254,13 @@ export const BacklogView: React.FC<Props> = ({
 
         <select
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as 'all' | 'movie' | 'series')}
+          onChange={(e) => setTypeFilter(e.target.value as 'all' | 'movie' | 'series' | 'episode')}
           className="px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg text-sm text-zinc-200"
         >
-          <option value="all">Películas y Series</option>
+          <option value="all">Películas, Series y Episodios</option>
           <option value="movie">Solo Películas</option>
           <option value="series">Solo Series</option>
+          {episodes.length > 0 && <option value="episode">Solo Episodios</option>}
         </select>
 
         <select
@@ -319,11 +294,27 @@ export const BacklogView: React.FC<Props> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filtered.slice(0, 150).map((w) => {
           const movie = w.mediaType === 'movie' && w.movieId ? movieMap.get(w.movieId) : undefined;
-          const serie = w.mediaType === 'series' && w.seriesId ? seriesMap.get(w.seriesId) : undefined;
-          const title = movie?.title ?? serie?.title ?? 'Sin título';
+          const ep = w.mediaType === 'episode' && w.episodeId ? episodeMap.get(w.episodeId) : undefined;
+          const serie =
+            w.mediaType === 'series' && w.seriesId
+              ? seriesMap.get(w.seriesId)
+              : ep
+                ? seriesMap.get(ep.seriesId)
+                : undefined;
+          const title = movie?.title ?? ep?.title ?? serie?.title ?? 'Sin título';
+          const epTag = ep
+            ? [
+                ep.seasonNumber != null ? `T${ep.seasonNumber}` : '',
+                ep.episodeNumber != null ? `E${String(ep.episodeNumber).padStart(2, '0')}` : '',
+              ]
+                .filter(Boolean)
+                .join('')
+            : '';
           const subtitle = movie
             ? [movie.director, movie.year].filter(Boolean).join(' · ')
-            : [serie?.startYear, serie?.platform].filter(Boolean).join(' · ');
+            : ep
+              ? [serie?.title, epTag, ep.year, ep.director].filter(Boolean).join(' · ')
+              : [serie?.startYear, serie?.platform].filter(Boolean).join(' · ');
           const thumb = movie
             ? getCoverSrc('movie', movie.id, movie.coverUrl)
             : serie
@@ -452,280 +443,15 @@ export const BacklogView: React.FC<Props> = ({
 
       {/* Edit/Add Modal */}
       {editing && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={saveEntry}
-            className="bg-[#131720] border border-[#2b3347] rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-amber-300">
-                {editing.id ? 'Editar entrada de backlog' : 'Añadir al backlog'}
-              </h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-zinc-400 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Tipo</label>
-                  <select
-                    value={editing.mediaType ?? 'movie'}
-                    onChange={(e) => {
-                      const mt = e.target.value as 'movie' | 'series';
-                      setEditing({
-                        ...editing,
-                        mediaType: mt,
-                        movieId: mt === 'movie' ? sortedMovies[0]?.id : null,
-                        seriesId: mt === 'series' ? sortedSeries[0]?.id : null,
-                      });
-                    }}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  >
-                    <option value="movie">Película</option>
-                    <option value="series">Serie</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Estado</label>
-                  <select
-                    value={editing.status ?? 'to_watch'}
-                    onChange={(e) => setEditing({ ...editing, status: e.target.value as WatchlistStatus })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  >
-                    {WATCHLIST_STATUS_OPTIONS.map((st) => (
-                      <option key={st} value={st}>{WATCHLIST_STATUS_LABELS[st]}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">
-                  {editing.mediaType === 'series' ? 'Serie' : 'Película'}
-                </label>
-                <div className="relative mb-1.5">
-                  <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={itemQuery}
-                    onChange={(e) => setItemQuery(e.target.value)}
-                    placeholder={
-                      editing.mediaType === 'series'
-                        ? 'Filtrar series por título o año...'
-                        : 'Filtrar películas por título o año...'
-                    }
-                    className="w-full pl-8 pr-8 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs focus:outline-none focus:border-amber-500/60"
-                  />
-                  {itemQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setItemQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-100 rounded"
-                      title="Limpiar filtro"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                {editing.mediaType === 'series' ? (
-                  <select
-                    value={editing.seriesId ?? ''}
-                    onChange={(e) => setEditing({ ...editing, seriesId: Number(e.target.value) })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                    required
-                  >
-                    {sortedSeries
-                      .filter((s) => {
-                        const q = itemQuery.trim().toLowerCase();
-                        if (!q || s.id === editing.seriesId) return true;
-                        return `${s.title} ${s.originalTitle ?? ''} ${s.startYear ?? ''}`
-                          .toLowerCase()
-                          .includes(q);
-                      })
-                      .map((s) => (
-                        <option key={s.id} value={s.id}>{s.title}</option>
-                      ))}
-                  </select>
-                ) : (
-                  <select
-                    value={editing.movieId ?? ''}
-                    onChange={(e) => setEditing({ ...editing, movieId: Number(e.target.value) })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                    required
-                  >
-                    {sortedMovies
-                      .filter((m) => {
-                        const q = itemQuery.trim().toLowerCase();
-                        if (!q || m.id === editing.movieId) return true;
-                        return `${m.title} ${m.originalTitle ?? ''} ${m.year ?? ''}`
-                          .toLowerCase()
-                          .includes(q);
-                      })
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.title} {m.year ? `(${m.year})` : ''}
-                        </option>
-                      ))}
-                  </select>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Añadido el</label>
-                  <input
-                    type="date"
-                    value={editing.addedAt ?? ''}
-                    onChange={(e) => setEditing({ ...editing, addedAt: e.target.value || null })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Visto el</label>
-                  <input
-                    type="date"
-                    value={editing.watchedAt ?? ''}
-                    onChange={(e) => setEditing({ ...editing, watchedAt: e.target.value || null })}
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Nota (0 - 10)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    max="10"
-                    value={editing.rating ?? ''}
-                    onChange={(e) =>
-                      setEditing({ ...editing, rating: e.target.value ? Number(e.target.value) : null })
-                    }
-                    className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                  />
-                </div>
-              </div>
-
-              {editing.mediaType === 'series' && (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs text-zinc-400 mb-1">Última temporada</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={editing.lastSeason ?? ''}
-                        onChange={(e) =>
-                          setEditing({ ...editing, lastSeason: e.target.value ? Number(e.target.value) : null })
-                        }
-                        className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-zinc-400 mb-1">Último episodio</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={editing.lastEpisode ?? ''}
-                        onChange={(e) =>
-                          setEditing({ ...editing, lastEpisode: e.target.value ? Number(e.target.value) : null })
-                        }
-                        className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditing({
-                          ...editing,
-                          lastSeason: editing.lastSeason ?? 1,
-                          lastEpisode: null,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs hover:bg-emerald-500/25"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      Marcar temporada como completa
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Origen / Nota breve</label>
-                <input
-                  type="text"
-                  value={editing.sourceNote ?? ''}
-                  onChange={(e) => setEditing({ ...editing, sourceNote: e.target.value || null })}
-                  placeholder="Ej. Cine, Netflix, HD, Blu-ray..."
-                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Nota de progreso</label>
-                <input
-                  type="text"
-                  value={editing.progressNote ?? ''}
-                  onChange={(e) => setEditing({ ...editing, progressNote: e.target.value || null })}
-                  placeholder="Ej. Netflix y disco duro, vista hasta T3..."
-                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-zinc-400 mb-1">Comentario / Reseña</label>
-                <textarea
-                  rows={3}
-                  value={editing.review ?? ''}
-                  onChange={(e) => setEditing({ ...editing, review: e.target.value || null })}
-                  placeholder="Impresiones tras verla..."
-                  className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-2">
-              <div>
-                {editing.id && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const itemTitle =
-                        editing.mediaType === 'series'
-                          ? seriesMap.get(editing.seriesId ?? 0)?.title
-                          : movieMap.get(editing.movieId ?? 0)?.title;
-                      setConfirmDelete({ id: editing.id!, label: itemTitle ?? 'esta entrada' });
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-sm hover:bg-rose-500/25"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Eliminar
-                  </button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditing(null)}
-                  className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
-                >
-                  <Check className="w-4 h-4" />
-                  Guardar
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
+        <BacklogEntryEditModal
+          entry={editing}
+          movies={movies}
+          series={series}
+          episodes={episodes}
+          onChange={setEditing}
+          onClose={() => setEditing(null)}
+          onRequestDelete={(id, label) => setConfirmDelete({ id, label })}
+        />
       )}
 
       {confirmDelete && (

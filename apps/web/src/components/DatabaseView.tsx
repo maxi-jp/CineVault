@@ -19,6 +19,7 @@ import { STORAGE_KIND_OPTIONS, type StorageKind } from '@movies-db/shared';
 import type {
   MovieRow,
   SeriesRow,
+  EpisodeRow,
   MovieEntryRow,
   SeriesEntryRow,
   StorageMediaRow,
@@ -28,15 +29,18 @@ import { mutateOfflineFirst, getCoverSrc } from '../services/syncService';
 import { CardCoverBackground } from './CardCoverBackground';
 import { CoverImage } from './CoverImage';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
+import { EpisodeEditModal } from './EpisodeEditModal';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
+import { compareSortTitle } from '../utils/sortTitle';
 
 interface Props {
   movies: MovieRow[];
   series: SeriesRow[];
+  episodes: EpisodeRow[];
   movieEntries: MovieEntryRow[];
   seriesEntries: SeriesEntryRow[];
   storageMedia: StorageMediaRow[];
@@ -56,6 +60,7 @@ type DbTab = 'movies' | 'series' | 'storage';
 export const DatabaseView: React.FC<Props> = ({
   movies,
   series,
+  episodes,
   movieEntries,
   seriesEntries,
   storageMedia,
@@ -81,6 +86,8 @@ export const DatabaseView: React.FC<Props> = ({
 
   const [editingMovie, setEditingMovie] = useState<Partial<MovieRow> | null>(null);
   const [editingSeries, setEditingSeries] = useState<Partial<SeriesRow> | null>(null);
+  const [editingEpisode, setEditingEpisode] = useState<Partial<EpisodeRow> | null>(null);
+  const [expandedSeriesIds, setExpandedSeriesIds] = useState<Set<number>>(() => new Set());
   const [editingStorage, setEditingStorage] = useState<Partial<StorageMediaRow> | null>(null);
   const [confirmDeleteStorage, setConfirmDeleteStorage] = useState(false);
   const [inspectingEntry, setInspectingEntry] = useState<
@@ -116,6 +123,25 @@ export const DatabaseView: React.FC<Props> = ({
     }
     return map;
   }, [seriesEntries]);
+
+  const episodesBySeries = useMemo(() => {
+    const map = new Map<number, EpisodeRow[]>();
+    for (const ep of episodes) {
+      const list = map.get(ep.seriesId) ?? [];
+      list.push(ep);
+      map.set(ep.seriesId, list);
+    }
+    for (const [id, list] of map.entries()) {
+      list.sort(
+        (a, b) =>
+          (a.seasonNumber ?? 999) - (b.seasonNumber ?? 999) ||
+          (a.episodeNumber ?? 999) - (b.episodeNumber ?? 999) ||
+          compareSortTitle(a, b),
+      );
+      map.set(id, list);
+    }
+    return map;
+  }, [episodes]);
 
   const movieWatchMap = useMemo(() => {
     const map = new Map<number, WatchlistEntryRow>();
@@ -153,7 +179,7 @@ export const DatabaseView: React.FC<Props> = ({
           .toLowerCase()
           .includes(q);
       })
-      .sort((a, b) => a.title.localeCompare(b.title, 'es'));
+      .sort(compareSortTitle);
   }, [movies, search, onlyNeedsEnrichment]);
 
   const filteredSeries = useMemo(() => {
@@ -168,7 +194,7 @@ export const DatabaseView: React.FC<Props> = ({
           .toLowerCase()
           .includes(q);
       })
-      .sort((a, b) => a.title.localeCompare(b.title, 'es'));
+      .sort(compareSortTitle);
   }, [series, search, onlyNeedsEnrichment]);
 
   const storageCounts = useMemo(() => {
@@ -200,7 +226,7 @@ export const DatabaseView: React.FC<Props> = ({
           .toLowerCase()
           .includes(q);
       })
-      .sort((a, b) => (a.movie?.title ?? '').localeCompare(b.movie?.title ?? '', 'es'));
+      .sort((a, b) => compareSortTitle(a.movie, b.movie));
 
     const sList = seriesEntries
       .filter((e) => e.storageId === selectedStorageId)
@@ -212,7 +238,7 @@ export const DatabaseView: React.FC<Props> = ({
           .toLowerCase()
           .includes(q);
       })
-      .sort((a, b) => (a.serie?.title ?? '').localeCompare(b.serie?.title ?? '', 'es'));
+      .sort((a, b) => compareSortTitle(a.serie, b.serie));
 
     return { movies: mList, series: sList };
   }, [selectedStorageId, movieEntries, seriesEntries, movieMap, seriesMap, search]);
@@ -273,17 +299,35 @@ export const DatabaseView: React.FC<Props> = ({
           </button>
         </div>
 
-        <button
-          onClick={() => {
-            if (tab === 'movies') setEditingMovie({ genres: [] });
-            else if (tab === 'series') setEditingSeries({ genres: [] });
-            else setEditingStorage({ kind: 'hard_drive' });
-          }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
-        >
-          <Plus className="w-4 h-4" />
-          {tab === 'movies' ? 'Nueva película' : tab === 'series' ? 'Nueva serie' : 'Nuevo soporte'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {tab === 'series' && (
+            <button
+              type="button"
+              onClick={() =>
+                setEditingEpisode({
+                  seriesId: filteredSeries[0]?.id ?? series[0]?.id,
+                  seasonNumber: 1,
+                  episodeNumber: 1,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium text-sm hover:bg-sky-500/25"
+            >
+              <Plus className="w-4 h-4" />
+              Nuevo episodio
+            </button>
+          )}
+          <button
+            onClick={() => {
+              if (tab === 'movies') setEditingMovie({ genres: [] });
+              else if (tab === 'series') setEditingSeries({ genres: [] });
+              else setEditingStorage({ kind: 'hard_drive' });
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-sm hover:bg-amber-400"
+          >
+            <Plus className="w-4 h-4" />
+            {tab === 'movies' ? 'Nueva película' : tab === 'series' ? 'Nueva serie' : 'Nuevo soporte'}
+          </button>
+        </div>
       </div>
 
       {/* Search bar */}
@@ -533,6 +577,71 @@ export const DatabaseView: React.FC<Props> = ({
                     })}
                   </div>
                 )}
+                {(() => {
+                  const sEps = episodesBySeries.get(s.id) ?? [];
+                  if (sEps.length === 0) return null;
+                  const isOpen = expandedSeriesIds.has(s.id);
+                  return (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpandedSeriesIds((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(s.id)) next.delete(s.id);
+                            else next.add(s.id);
+                            return next;
+                          });
+                        }}
+                        className="text-[11px] font-medium text-sky-300 hover:text-sky-200 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/25"
+                      >
+                        {isOpen ? 'Ocultar episodios' : `Episodios (${sEps.length})`}
+                      </button>
+                      {isOpen && (
+                        <div className="mt-1.5 space-y-1">
+                          {sEps.map((ep) => (
+                            <div
+                              key={ep.id}
+                              className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#0b0d12]/80 border border-[#232938] text-[11px]"
+                            >
+                              <div className="min-w-0 truncate">
+                                {(ep.seasonNumber != null || ep.episodeNumber != null) && (
+                                  <span className="text-amber-400 font-mono mr-1.5">
+                                    {ep.seasonNumber != null ? `T${ep.seasonNumber}` : ''}
+                                    {ep.episodeNumber != null ? `E${String(ep.episodeNumber).padStart(2, '0')}` : ''}
+                                  </span>
+                                )}
+                                <span className="text-zinc-200">{ep.title}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setEditingEpisode(ep)}
+                                className="p-0.5 text-zinc-400 hover:text-amber-300 shrink-0"
+                                title="Editar episodio"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingEpisode({
+                                seriesId: s.id,
+                                seasonNumber: sEps[sEps.length - 1]?.seasonNumber ?? 1,
+                                episodeNumber: (sEps[sEps.length - 1]?.episodeNumber ?? 0) + 1,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-[11px] text-amber-400 hover:text-amber-300 px-1"
+                          >
+                            <Plus className="w-3 h-3" />
+                            Añadir episodio
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
               <button
                 onClick={() => setEditingSeries(s)}
@@ -680,6 +789,16 @@ export const DatabaseView: React.FC<Props> = ({
           onZoomCover={onZoomCover}
           onChange={setEditingSeries}
           onClose={() => setEditingSeries(null)}
+        />
+      )}
+
+      {editingEpisode && (
+        <EpisodeEditModal
+          episode={editingEpisode}
+          series={series}
+          allowDelete={allowCatalogDelete}
+          onChange={setEditingEpisode}
+          onClose={() => setEditingEpisode(null)}
         />
       )}
 

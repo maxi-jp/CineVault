@@ -11,6 +11,7 @@ import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { buildDigitalQualityOptions, buildStoreOptions } from '../utils/storeOptions';
 import { CoverImage } from './CoverImage';
+import { compareSortTitle } from '../utils/sortTitle';
 
 interface Props {
   entry: Partial<SeriesEntryRow>;
@@ -48,7 +49,7 @@ export const SeriesEntryEditModal: React.FC<Props> = ({
 
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
   const sortedSeries = useMemo(
-    () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    () => [...series].sort(compareSortTitle),
     [series],
   );
   const filteredSeries = useMemo(() => {

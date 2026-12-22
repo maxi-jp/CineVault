@@ -221,6 +221,7 @@ export async function syncFromServer(): Promise<{
         localDb.storageMedia,
         localDb.movies,
         localDb.series,
+        localDb.episodes,
         localDb.movieEntries,
         localDb.seriesEntries,
         localDb.watchlistEntries,
@@ -232,6 +233,7 @@ export async function syncFromServer(): Promise<{
           localDb.storageMedia.clear(),
           localDb.movies.clear(),
           localDb.series.clear(),
+          localDb.episodes.clear(),
           localDb.movieEntries.clear(),
           localDb.seriesEntries.clear(),
           localDb.watchlistEntries.clear(),
@@ -241,6 +243,7 @@ export async function syncFromServer(): Promise<{
           localDb.storageMedia.bulkPut(snap.storageMedia ?? []),
           localDb.movies.bulkPut(snap.movies ?? []),
           localDb.series.bulkPut(snap.series ?? []),
+          localDb.episodes.bulkPut(snap.episodes ?? []),
           localDb.movieEntries.bulkPut(snap.movieEntries ?? []),
           localDb.seriesEntries.bulkPut(snap.seriesEntries ?? []),
           localDb.watchlistEntries.bulkPut(snap.watchlistEntries ?? []),
@@ -262,6 +265,7 @@ const endpointMap: Record<EntityName, string> = {
   storage_media: '/api/storage',
   movies: '/api/movies',
   series: '/api/series',
+  episodes: '/api/episodes',
   movie_entries: '/api/movie-entries',
   series_entries: '/api/series-entries',
   watchlist_entries: '/api/watchlist',
@@ -276,6 +280,8 @@ function getDexieTable(entity: EntityName) {
       return localDb.movies;
     case 'series':
       return localDb.series;
+    case 'episodes':
+      return localDb.episodes;
     case 'movie_entries':
       return localDb.movieEntries;
     case 'series_entries':

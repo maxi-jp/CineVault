@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS movies (
   id SERIAL PRIMARY KEY,
   legacy_id INTEGER,
   title TEXT NOT NULL,
+  sort_title TEXT,
   original_title TEXT,
   director TEXT,
   year INTEGER,
@@ -58,6 +59,7 @@ CREATE TABLE IF NOT EXISTS series (
   id SERIAL PRIMARY KEY,
   legacy_id INTEGER,
   title TEXT NOT NULL,
+  sort_title TEXT,
   original_title TEXT,
   start_year INTEGER,
   total_seasons INTEGER,
@@ -67,6 +69,23 @@ CREATE TABLE IF NOT EXISTS series (
   cover_url TEXT,
   filmaffinity_url TEXT,
   needs_enrichment BOOLEAN NOT NULL DEFAULT FALSE,
+  notes TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS episodes (
+  id SERIAL PRIMARY KEY,
+  series_id INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,
+  season_number INTEGER,
+  episode_number INTEGER,
+  title TEXT NOT NULL,
+  sort_title TEXT,
+  original_title TEXT,
+  director TEXT,
+  year INTEGER,
+  duration_min INTEGER,
+  cover_url TEXT,
   notes TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -115,6 +134,7 @@ CREATE TABLE IF NOT EXISTS watchlist_entries (
   media_type TEXT NOT NULL,
   movie_id INTEGER REFERENCES movies(id) ON DELETE CASCADE,
   series_id INTEGER REFERENCES series(id) ON DELETE CASCADE,
+  episode_id INTEGER REFERENCES episodes(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'to_watch',
   added_at TEXT,
   watched_at TEXT,
@@ -146,6 +166,7 @@ CREATE TABLE IF NOT EXISTS wanted_items (
 
 CREATE INDEX IF NOT EXISTS idx_movies_title ON movies(title);
 CREATE INDEX IF NOT EXISTS idx_series_title ON series(title);
+CREATE INDEX IF NOT EXISTS idx_episodes_series ON episodes(series_id);
 CREATE INDEX IF NOT EXISTS idx_movie_entries_movie ON movie_entries(movie_id);
 CREATE INDEX IF NOT EXISTS idx_movie_entries_storage ON movie_entries(storage_id);
 CREATE INDEX IF NOT EXISTS idx_series_entries_series ON series_entries(series_id);
@@ -155,6 +176,9 @@ CREATE INDEX IF NOT EXISTS idx_watchlist_status ON watchlist_entries(status);
 ALTER TABLE movie_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE series_entries ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE series_entries ADD COLUMN IF NOT EXISTS season_year INTEGER;
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS sort_title TEXT;
+ALTER TABLE series ADD COLUMN IF NOT EXISTS sort_title TEXT;
+ALTER TABLE watchlist_entries ADD COLUMN IF NOT EXISTS episode_id INTEGER REFERENCES episodes(id) ON DELETE CASCADE;
 
 CREATE TABLE IF NOT EXISTS processed_mutations (
   client_mutation_id TEXT PRIMARY KEY,

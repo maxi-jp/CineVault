@@ -14,6 +14,7 @@ import { getCoverSrc, mutateOfflineFirst, uploadCoverFile } from '../services/sy
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { CoverImage } from './CoverImage';
+import { compareSortTitle } from '../utils/sortTitle';
 import {
   buildDigitalFormatOptions,
   buildDigitalQualityOptions,
@@ -56,7 +57,7 @@ export const MovieEntryEditModal: React.FC<Props> = ({
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const sortedMovies = useMemo(
-    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    () => [...movies].sort(compareSortTitle),
     [movies],
   );
   const filteredMovies = useMemo(() => {

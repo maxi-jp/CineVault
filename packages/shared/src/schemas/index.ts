@@ -57,7 +57,7 @@ export const WANTED_TYPE_LABELS: Record<WantedType, string> = {
   buy: 'Comprar',
 };
 
-export const MEDIA_TYPE_OPTIONS = ['movie', 'series'] as const;
+export const MEDIA_TYPE_OPTIONS = ['movie', 'series', 'episode'] as const;
 export type MediaType = (typeof MEDIA_TYPE_OPTIONS)[number];
 
 // Storage Media (Lugares / Discos duros)
@@ -72,6 +72,7 @@ export type StorageMediaInput = z.infer<typeof StorageMediaInputSchema>;
 // Movie Catalog (BD Pelis)
 export const MovieInputSchema = z.object({
   title: z.string().min(1).max(300),
+  sortTitle: z.string().max(300).nullable().optional(),
   originalTitle: z.string().max(300).nullable().optional(),
   director: z.string().max(300).nullable().optional(),
   year: z.number().int().min(1880).max(2100).nullable().optional(),
@@ -88,6 +89,7 @@ export type MovieInput = z.infer<typeof MovieInputSchema>;
 // Series Catalog (BD Series)
 export const SeriesInputSchema = z.object({
   title: z.string().min(1).max(300),
+  sortTitle: z.string().max(300).nullable().optional(),
   originalTitle: z.string().max(300).nullable().optional(),
   startYear: z.number().int().min(1920).max(2100).nullable().optional(),
   totalSeasons: z.number().int().min(1).max(200).nullable().optional(),
@@ -100,6 +102,22 @@ export const SeriesInputSchema = z.object({
   notes: z.string().max(2000).nullable().optional(),
 });
 export type SeriesInput = z.infer<typeof SeriesInputSchema>;
+
+// Series Episode (Capítulo autoconclusivo / antología vinculado a una serie)
+export const EpisodeInputSchema = z.object({
+  seriesId: z.number().int().positive(),
+  seasonNumber: z.number().int().min(0).max(200).nullable().optional(),
+  episodeNumber: z.number().int().min(0).max(2000).nullable().optional(),
+  title: z.string().min(1).max(300),
+  sortTitle: z.string().max(300).nullable().optional(),
+  originalTitle: z.string().max(300).nullable().optional(),
+  director: z.string().max(300).nullable().optional(),
+  year: z.number().int().min(1920).max(2100).nullable().optional(),
+  durationMin: z.number().int().min(1).max(1000).nullable().optional(),
+  coverUrl: z.string().max(1000).nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+});
+export type EpisodeInput = z.infer<typeof EpisodeInputSchema>;
 
 // Movie Collection Entry (Películas)
 export const MovieEntryInputSchema = z.object({
@@ -140,6 +158,7 @@ export const WatchlistEntryInputSchema = z.object({
   mediaType: z.enum(MEDIA_TYPE_OPTIONS),
   movieId: z.number().int().positive().nullable().optional(),
   seriesId: z.number().int().positive().nullable().optional(),
+  episodeId: z.number().int().positive().nullable().optional(),
   status: z.enum(WATCHLIST_STATUS_OPTIONS).default('to_watch'),
   addedAt: z.string().max(40).nullable().optional(),
   watchedAt: z.string().max(40).nullable().optional(),
@@ -170,7 +189,7 @@ export type WantedItemInput = z.infer<typeof WantedItemInputSchema>;
 // Offline Sync Mutation
 export const SyncMutationSchema = z.object({
   id: z.string(),
-  entity: z.enum(['movies', 'series', 'storage_media', 'movie_entries', 'series_entries', 'watchlist_entries', 'wanted_items']),
+  entity: z.enum(['movies', 'series', 'episodes', 'storage_media', 'movie_entries', 'series_entries', 'watchlist_entries', 'wanted_items']),
   action: z.enum(['create', 'update', 'delete']),
   recordId: z.number().int().optional(),
   tempId: z.number().int().negative().optional(),

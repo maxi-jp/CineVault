@@ -12,7 +12,7 @@ import { movies, series, movieEntries, seriesEntries } from '../db/schema.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const COVERS_DIR = path.resolve(__dirname, '../../data/covers');
 
-const MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024;
 const COVER_MAX_WIDTH = 640;
 const COVER_MAX_HEIGHT = 896;
 const COVER_WEBP_QUALITY = 84;
@@ -70,17 +70,22 @@ export async function cacheRemoteCoverToDisk(
   }
 
   try {
+    // Request a reasonably sized variant for Amazon/IMDb full-res _V1_ originals (which can exceed 12,000px / 15MB)
+    const fetchUrl = cleanUrl.includes('m.media-amazon.com/')
+      ? cleanUrl.replace(/\._V1_\.jpg$/i, '._V1_UX800_.jpg')
+      : cleanUrl;
+
     let originHeader: Record<string, string> = {};
     try {
-      const parsedOrigin = new URL(cleanUrl).origin;
+      const parsedOrigin = new URL(fetchUrl).origin;
       originHeader = { Referer: `${parsedOrigin}/` };
     } catch {
       // ignore invalid URL
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
-    const res = await fetch(cleanUrl, {
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const res = await fetch(fetchUrl, {
       signal: controller.signal,
       headers: {
         'User-Agent':

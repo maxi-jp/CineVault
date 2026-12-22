@@ -40,6 +40,7 @@ import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
 import { buildDigitalQualityOptions, buildStoreOptions } from '../utils/storeOptions';
+import { compareSortTitle } from '../utils/sortTitle';
 
 interface Props {
   movies: MovieRow[];
@@ -109,11 +110,11 @@ export const CollectionView: React.FC<Props> = ({
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
   const sortedMovies = useMemo(
-    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    () => [...movies].sort(compareSortTitle),
     [movies],
   );
   const sortedSeries = useMemo(
-    () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    () => [...series].sort(compareSortTitle),
     [series],
   );
   const filteredModalSeries = useMemo(() => {
@@ -232,7 +233,7 @@ export const CollectionView: React.FC<Props> = ({
       let cmp = 0;
       switch (sortField) {
         case 'title':
-          cmp = (a.movie?.title ?? '').localeCompare(b.movie?.title ?? '', 'es');
+          cmp = compareSortTitle(a.movie, b.movie);
           break;
         case 'director':
           cmp = (a.movie?.director ?? 'zzz').localeCompare(b.movie?.director ?? 'zzz', 'es');
@@ -294,7 +295,7 @@ export const CollectionView: React.FC<Props> = ({
       } else if (sortField === 'storage') {
         cmp = (a.storage?.name ?? 'zzz').localeCompare(b.storage?.name ?? 'zzz', 'es');
       } else {
-        cmp = (a.serie?.title ?? '').localeCompare(b.serie?.title ?? '', 'es');
+        cmp = compareSortTitle(a.serie, b.serie);
         if (cmp === 0) cmp = a.entry.seasonLabel.localeCompare(b.entry.seasonLabel, 'es', { numeric: true });
       }
       return sortAsc ? cmp : -cmp;

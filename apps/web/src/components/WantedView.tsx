@@ -23,6 +23,7 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEntryEditModal } from './MovieEntryEditModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
+import { compareSortTitle } from '../utils/sortTitle';
 
 interface Props {
   wantedItems: WantedItemRow[];
@@ -70,7 +71,7 @@ export const WantedView: React.FC<Props> = ({
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const sortedMovies = useMemo(
-    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    () => [...movies].sort(compareSortTitle),
     [movies],
   );
   const filteredModalMovies = useMemo(() => {

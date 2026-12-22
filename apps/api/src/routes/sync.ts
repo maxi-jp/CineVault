@@ -7,6 +7,7 @@ import {
   storageMedia,
   movies,
   series,
+  episodes,
   movieEntries,
   seriesEntries,
   watchlistEntries,
@@ -35,6 +36,7 @@ export async function syncRoutes(app: FastifyInstance): Promise<void> {
       allStorage,
       allMovies,
       allSeries,
+      allEpisodes,
       allMovieEntries,
       allSeriesEntries,
       allWatchlist,
@@ -43,6 +45,7 @@ export async function syncRoutes(app: FastifyInstance): Promise<void> {
       db.select().from(storageMedia),
       db.select().from(movies),
       db.select().from(series),
+      db.select().from(episodes),
       db.select().from(movieEntries),
       db.select().from(seriesEntries),
       db.select().from(watchlistEntries),
@@ -57,6 +60,7 @@ export async function syncRoutes(app: FastifyInstance): Promise<void> {
       storageMedia: allStorage,
       movies: allMovies,
       series: allSeries,
+      episodes: allEpisodes,
       movieEntries: allMovieEntries,
       seriesEntries: allSeriesEntries,
       watchlistEntries: allWatchlist,
@@ -79,6 +83,7 @@ export async function syncRoutes(app: FastifyInstance): Promise<void> {
       storage_media: new Map<number, number>(),
       movies: new Map<number, number>(),
       series: new Map<number, number>(),
+      episodes: new Map<number, number>(),
       movie_entries: new Map<number, number>(),
       series_entries: new Map<number, number>(),
       watchlist_entries: new Map<number, number>(),
@@ -89,6 +94,7 @@ export async function syncRoutes(app: FastifyInstance): Promise<void> {
       storage_media: storageMedia,
       movies,
       series,
+      episodes,
       movie_entries: movieEntries,
       series_entries: seriesEntries,
       watchlist_entries: watchlistEntries,
@@ -112,6 +118,9 @@ export async function syncRoutes(app: FastifyInstance): Promise<void> {
       }
       if ('seriesId' in next && next.seriesId != null) {
         next.seriesId = resolveId('series', next.seriesId) ?? next.seriesId;
+      }
+      if ('episodeId' in next && next.episodeId != null) {
+        next.episodeId = resolveId('episodes', next.episodeId) ?? next.episodeId;
       }
       // Never persist client negative temp id column
       delete next.id;

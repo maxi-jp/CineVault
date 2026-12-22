@@ -23,6 +23,7 @@ export const movies = pgTable('movies', {
   id: serial('id').primaryKey(),
   legacyId: integer('legacy_id'),
   title: text('title').notNull(),
+  sortTitle: text('sort_title'),
   originalTitle: text('original_title'),
   director: text('director'),
   year: integer('year'),
@@ -41,6 +42,7 @@ export const series = pgTable('series', {
   id: serial('id').primaryKey(),
   legacyId: integer('legacy_id'),
   title: text('title').notNull(),
+  sortTitle: text('sort_title'),
   originalTitle: text('original_title'),
   startYear: integer('start_year'),
   totalSeasons: integer('total_seasons'),
@@ -50,6 +52,25 @@ export const series = pgTable('series', {
   coverUrl: text('cover_url'),
   filmaffinityUrl: text('filmaffinity_url'),
   needsEnrichment: boolean('needs_enrichment').notNull().default(false),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+export const episodes = pgTable('episodes', {
+  id: serial('id').primaryKey(),
+  seriesId: integer('series_id')
+    .notNull()
+    .references(() => series.id, { onDelete: 'cascade' }),
+  seasonNumber: integer('season_number'),
+  episodeNumber: integer('episode_number'),
+  title: text('title').notNull(),
+  sortTitle: text('sort_title'),
+  originalTitle: text('original_title'),
+  director: text('director'),
+  year: integer('year'),
+  durationMin: integer('duration_min'),
+  coverUrl: text('cover_url'),
   notes: text('notes'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -99,9 +120,10 @@ export const seriesEntries = pgTable('series_entries', {
 
 export const watchlistEntries = pgTable('watchlist_entries', {
   id: serial('id').primaryKey(),
-  mediaType: text('media_type').notNull(), // movie | series
+  mediaType: text('media_type').notNull(), // movie | series | episode
   movieId: integer('movie_id').references(() => movies.id, { onDelete: 'cascade' }),
   seriesId: integer('series_id').references(() => series.id, { onDelete: 'cascade' }),
+  episodeId: integer('episode_id').references(() => episodes.id, { onDelete: 'cascade' }),
   status: text('status').notNull().default('to_watch'), // to_watch | watching | watched | dropped
   addedAt: text('added_at'),
   watchedAt: text('watched_at'),

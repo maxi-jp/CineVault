@@ -5,6 +5,7 @@ import {
   StorageMediaInputSchema,
   MovieInputSchema,
   SeriesInputSchema,
+  EpisodeInputSchema,
   MovieEntryInputSchema,
   SeriesEntryInputSchema,
   WatchlistEntryInputSchema,
@@ -15,6 +16,7 @@ import {
   storageMedia,
   movies,
   series,
+  episodes,
   movieEntries,
   seriesEntries,
   watchlistEntries,
@@ -102,6 +104,7 @@ export async function crudRoutes(app: FastifyInstance): Promise<void> {
   registerEntityRoutes(app, '/api/storage', storageMedia, StorageMediaInputSchema);
   registerEntityRoutes(app, '/api/movies', movies, MovieInputSchema, 'movie');
   registerEntityRoutes(app, '/api/series', series, SeriesInputSchema, 'series');
+  registerEntityRoutes(app, '/api/episodes', episodes, EpisodeInputSchema);
   registerEntityRoutes(app, '/api/movie-entries', movieEntries, MovieEntryInputSchema, 'movie-entry');
   registerEntityRoutes(app, '/api/series-entries', seriesEntries, SeriesEntryInputSchema, 'series-entry');
   registerEntityRoutes(app, '/api/watchlist', watchlistEntries, WatchlistEntryInputSchema);

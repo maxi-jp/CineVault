@@ -34,6 +34,7 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
   const [lookupError, setLookupError] = useState('');
   const [lookupSuccess, setLookupSuccess] = useState('');
   const [pendingMeta, setPendingMeta] = useState<MovieLookupMetadata | null>(null);
+  const [showSortTitle, setShowSortTitle] = useState(() => Boolean(movie.sortTitle?.trim()));
   useLockBodyScroll(true);
   useModalHistory(true, onClose);
 
@@ -113,6 +114,7 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
     if (!movie.title?.trim()) return;
     const payload = {
       title: movie.title.trim(),
+      sortTitle: movie.sortTitle?.trim() || null,
       originalTitle: movie.originalTitle || null,
       director: movie.director || null,
       year: movie.year ? Number(movie.year) : null,
@@ -213,7 +215,16 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
         )}
 
         <div>
-          <label className="block text-xs text-zinc-400 mb-1">Título</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs text-zinc-400">Título</label>
+            <button
+              type="button"
+              onClick={() => setShowSortTitle((v) => !v)}
+              className="text-[11px] text-amber-400/90 hover:text-amber-300"
+            >
+              {showSortTitle ? 'Ocultar orden' : '+ Orden manual'}
+            </button>
+          </div>
           <input
             type="text"
             placeholder="Título"
@@ -222,6 +233,20 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
             className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             required
           />
+          {showSortTitle && (
+            <div className="mt-2">
+              <label className="block text-[11px] text-zinc-400 mb-1">
+                Título de orden (opcional, p. ej. para sagas o sin artículo)
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. Señor de los Anillos 01, El"
+                value={movie.sortTitle ?? ''}
+                onChange={(e) => onChange({ ...movie, sortTitle: e.target.value || null })}
+                className="w-full px-3 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs"
+              />
+            </div>
+          )}
         </div>
 
         <div>
@@ -388,6 +413,7 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
   onClose,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showSortTitle, setShowSortTitle] = useState(() => Boolean(serie.sortTitle?.trim()));
   useLockBodyScroll(true);
   useModalHistory(true, onClose);
   async function handleSubmit(e: React.FormEvent) {
@@ -395,6 +421,7 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
     if (!serie.title?.trim()) return;
     const payload = {
       title: serie.title.trim(),
+      sortTitle: serie.sortTitle?.trim() || null,
       originalTitle: serie.originalTitle || null,
       startYear: serie.startYear ? Number(serie.startYear) : null,
       totalSeasons: serie.totalSeasons ? Number(serie.totalSeasons) : null,
@@ -435,7 +462,16 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs text-zinc-400 mb-1">Título</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs text-zinc-400">Título</label>
+            <button
+              type="button"
+              onClick={() => setShowSortTitle((v) => !v)}
+              className="text-[11px] text-amber-400/90 hover:text-amber-300"
+            >
+              {showSortTitle ? 'Ocultar orden' : '+ Orden manual'}
+            </button>
+          </div>
           <input
             type="text"
             placeholder="Título"
@@ -444,6 +480,20 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
             className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
             required
           />
+          {showSortTitle && (
+            <div className="mt-2">
+              <label className="block text-[11px] text-zinc-400 mb-1">
+                Título de orden (opcional, p. ej. para sagas o sin artículo)
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. Juego de tronos 01"
+                value={serie.sortTitle ?? ''}
+                onChange={(e) => onChange({ ...serie, sortTitle: e.target.value || null })}
+                className="w-full px-3 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs"
+              />
+            </div>
+          )}
         </div>
 
         <div>

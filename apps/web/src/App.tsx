@@ -57,6 +57,7 @@ export function App() {
 
   const movies = useLiveQuery(() => localDb.movies.toArray(), [], []);
   const series = useLiveQuery(() => localDb.series.toArray(), [], []);
+  const episodes = useLiveQuery(() => localDb.episodes.toArray(), [], []);
   const movieEntries = useLiveQuery(() => localDb.movieEntries.toArray(), [], []);
   const seriesEntries = useLiveQuery(() => localDb.seriesEntries.toArray(), [], []);
   const storageMedia = useLiveQuery(() => localDb.storageMedia.toArray(), [], []);
@@ -170,6 +171,7 @@ export function App() {
           <QuickView
             movies={movies}
             series={series}
+            episodes={episodes}
             movieEntries={movieEntries}
             seriesEntries={seriesEntries}
             storageMedia={storageMedia}
@@ -205,6 +207,7 @@ export function App() {
           <BacklogView
             movies={movies}
             series={series}
+            episodes={episodes}
             watchlist={watchlist}
             showDbIds={showDbIds}
             onZoomCover={(url, title) => setZoomedCover({ url, title })}
@@ -229,6 +232,7 @@ export function App() {
           <DatabaseView
             movies={movies}
             series={series}
+            episodes={episodes}
             movieEntries={movieEntries}
             seriesEntries={seriesEntries}
             storageMedia={storageMedia}

@@ -5,15 +5,17 @@ import {
   WATCHLIST_STATUS_OPTIONS,
   type WatchlistStatus,
 } from '@movies-db/shared';
-import type { MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
+import type { EpisodeRow, MovieRow, SeriesRow, WatchlistEntryRow } from '../db/localDb';
 import { mutateOfflineFirst } from '../services/syncService';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
+import { compareSortTitle } from '../utils/sortTitle';
 
 interface Props {
   entry: Partial<WatchlistEntryRow>;
   movies: MovieRow[];
   series: SeriesRow[];
+  episodes?: EpisodeRow[];
   onChange: (next: Partial<WatchlistEntryRow>) => void;
   onClose: () => void;
   onRequestDelete?: (id: number, label: string) => void;
@@ -23,6 +25,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
   entry,
   movies,
   series,
+  episodes = [],
   onChange,
   onClose,
   onRequestDelete,
@@ -33,13 +36,29 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
 
   const movieMap = useMemo(() => new Map(movies.map((m) => [m.id, m])), [movies]);
   const seriesMap = useMemo(() => new Map(series.map((s) => [s.id, s])), [series]);
+  const episodeMap = useMemo(() => new Map(episodes.map((ep) => [ep.id, ep])), [episodes]);
   const sortedMovies = useMemo(
-    () => [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    () => [...movies].sort(compareSortTitle),
     [movies],
   );
   const sortedSeries = useMemo(
-    () => [...series].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+    () => [...series].sort(compareSortTitle),
     [series],
+  );
+  const sortedEpisodes = useMemo(
+    () =>
+      [...episodes].sort((a, b) => {
+        const sA = seriesMap.get(a.seriesId);
+        const sB = seriesMap.get(b.seriesId);
+        const cmp = compareSortTitle(sA, sB);
+        if (cmp !== 0) return cmp;
+        return (
+          (a.seasonNumber ?? 999) - (b.seasonNumber ?? 999) ||
+          (a.episodeNumber ?? 999) - (b.episodeNumber ?? 999) ||
+          compareSortTitle(a, b)
+        );
+      }),
+    [episodes, seriesMap],
   );
   const filteredMovies = useMemo(() => {
     const q = itemQuery.trim().toLowerCase();
@@ -72,6 +91,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
       mediaType: entry.mediaType ?? 'movie',
       movieId: entry.mediaType === 'movie' ? Number(entry.movieId) : null,
       seriesId: entry.mediaType === 'series' ? Number(entry.seriesId) : null,
+      episodeId: entry.mediaType === 'episode' ? Number(entry.episodeId) : null,
       status: entry.status ?? 'to_watch',
       addedAt: entry.id ? (entry.addedAt || null) : (entry.addedAt || new Date().toISOString().slice(0, 10)),
       watchedAt: entry.watchedAt || null,
@@ -127,19 +147,21 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
               <select
                 value={entry.mediaType ?? 'movie'}
                 onChange={(e) => {
-                  const mt = e.target.value as 'movie' | 'series';
+                  const mt = e.target.value as 'movie' | 'series' | 'episode';
                   setItemQuery('');
                   onChange({
                     ...entry,
                     mediaType: mt,
                     movieId: mt === 'movie' ? sortedMovies[0]?.id : null,
                     seriesId: mt === 'series' ? sortedSeries[0]?.id : null,
+                    episodeId: mt === 'episode' ? sortedEpisodes[0]?.id : null,
                   });
                 }}
                 className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
               >
                 <option value="movie">Película</option>
                 <option value="series">Serie</option>
+                {episodes.length > 0 && <option value="episode">Episodio</option>}
               </select>
             </div>
             <div>
@@ -160,7 +182,7 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
 
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
-              {entry.mediaType === 'series' ? 'Serie' : 'Película'}
+              {entry.mediaType === 'series' ? 'Serie' : entry.mediaType === 'episode' ? 'Episodio' : 'Película'}
             </label>
             <div className="relative mb-1.5">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -171,7 +193,9 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
                 placeholder={
                   entry.mediaType === 'series'
                     ? 'Filtrar series por título o año...'
-                    : 'Filtrar películas por título o año...'
+                    : entry.mediaType === 'episode'
+                      ? 'Filtrar episodios o serie...'
+                      : 'Filtrar películas por título o año...'
                 }
                 className="w-full pl-8 pr-8 py-1.5 bg-[#0b0d12] border border-[#232938] rounded-lg text-xs focus:outline-none focus:border-amber-500/60"
               />
@@ -198,6 +222,36 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
                     {s.title}
                   </option>
                 ))}
+              </select>
+            ) : entry.mediaType === 'episode' ? (
+              <select
+                value={entry.episodeId ?? ''}
+                onChange={(e) => onChange({ ...entry, episodeId: Number(e.target.value) })}
+                className="w-full px-3 py-2 bg-[#0b0d12] border border-[#232938] rounded-lg"
+                required
+              >
+                {sortedEpisodes
+                  .filter((ep) => {
+                    const q = itemQuery.trim().toLowerCase();
+                    if (!q || ep.id === entry.episodeId) return true;
+                    const sTitle = seriesMap.get(ep.seriesId)?.title ?? '';
+                    return `${sTitle} ${ep.title} ${ep.year ?? ''}`.toLowerCase().includes(q);
+                  })
+                  .map((ep) => {
+                    const sTitle = seriesMap.get(ep.seriesId)?.title ?? '';
+                    const tag = [
+                      ep.seasonNumber != null ? `T${ep.seasonNumber}` : '',
+                      ep.episodeNumber != null ? `E${String(ep.episodeNumber).padStart(2, '0')}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join('');
+                    return (
+                      <option key={ep.id} value={ep.id}>
+                        {sTitle ? `${sTitle}${tag ? ` ${tag}` : ''} — ` : ''}
+                        {ep.title}
+                      </option>
+                    );
+                  })}
               </select>
             ) : (
               <select
@@ -346,7 +400,9 @@ export const BacklogEntryEditModal: React.FC<Props> = ({
                   const itemTitle =
                     entry.mediaType === 'series'
                       ? seriesMap.get(entry.seriesId ?? 0)?.title
-                      : movieMap.get(entry.movieId ?? 0)?.title;
+                      : entry.mediaType === 'episode'
+                        ? episodeMap.get(entry.episodeId ?? 0)?.title
+                        : movieMap.get(entry.movieId ?? 0)?.title;
                   onRequestDelete(entry.id!, itemTitle ?? 'esta entrada');
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-sm hover:bg-rose-500/25"

@@ -652,9 +652,9 @@ export const QuickView: React.FC<Props> = ({
                     </button>
                   )}
 
-                  <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
                         {isMovie ? (
                           <Film className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         ) : (
@@ -690,46 +690,46 @@ export const QuickView: React.FC<Props> = ({
                           </span>
                         )}
                       </div>
-                      {showOrig && (
-                        <div className="text-[11px] italic text-zinc-400 truncate mt-0.5">
-                          V.O.: {originalTitle}
-                        </div>
-                      )}
-                      {(() => {
-                        const country = formatCountryBadge(
-                          isMovie ? item.movie.country : item.serie.country,
-                        );
-                        if (!subtitle && !country) return null;
-                        return (
-                          <p className="text-xs text-zinc-400 truncate mt-0.5">
-                            {subtitle}
-                            {country && (
-                              <>
-                                {subtitle ? ' · ' : ''}
-                                <span title={country.tooltip}>{country.text}</span>
-                              </>
-                            )}
-                          </p>
-                        );
-                      })()}
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        isMovie
-                          ? setEditingCatalogMovie(item.movie)
-                          : setEditingCatalogSeries(item.serie)
-                      }
-                      className="p-1.5 text-zinc-400 hover:text-sky-300 rounded-md hover:bg-zinc-800/60 shrink-0"
-                      title={
-                        isMovie
-                          ? 'Editar película en Base de datos'
-                          : 'Editar serie en Base de datos'
-                      }
-                    >
-                      <Database className="w-3.5 h-3.5" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          isMovie
+                            ? setEditingCatalogMovie(item.movie)
+                            : setEditingCatalogSeries(item.serie)
+                        }
+                        className="p-1.5 text-zinc-400 hover:text-sky-300 rounded-md hover:bg-zinc-800/60 shrink-0"
+                        title={
+                          isMovie
+                            ? 'Editar película en Base de datos'
+                            : 'Editar serie en Base de datos'
+                        }
+                      >
+                        <Database className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    {showOrig && (
+                      <div className="text-[11px] italic text-zinc-400 truncate">
+                        V.O.: {originalTitle}
+                      </div>
+                    )}
+                    {(() => {
+                      const country = formatCountryBadge(
+                        isMovie ? item.movie.country : item.serie.country,
+                      );
+                      if (!subtitle && !country) return null;
+                      return (
+                        <p className="text-xs text-zinc-400 truncate">
+                          {subtitle}
+                          {country && (
+                            <>
+                              {subtitle ? ' · ' : ''}
+                              <span title={country.tooltip}>{country.text}</span>
+                            </>
+                          )}
+                        </p>
+                      );
+                    })()}
                   </div>
                 </div>
 

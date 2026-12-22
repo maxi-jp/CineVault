@@ -403,27 +403,35 @@ export const DatabaseView: React.FC<Props> = ({
                   </button>
                 )}
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-sm text-zinc-100 truncate">{m.title}</h3>
-                  <WatchStatusIcon status={watchStatus} />
-                  {watchEntry?.rating != null && (
-                    <span
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
-                      title="Nota en backlog"
-                    >
-                      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                      {watchEntry.rating.toFixed(1)}
-                    </span>
-                  )}
-                  {showDbIds && (
-                    <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{m.id}</span>
-                  )}
-                  {m.needsEnrichment && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] border border-amber-500/30 shrink-0">
-                      <AlertCircle className="w-3 h-3" />
-                      Completar
-                    </span>
-                  )}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <h3 className="font-semibold text-sm text-zinc-100 truncate">{m.title}</h3>
+                    <WatchStatusIcon status={watchStatus} />
+                    {watchEntry?.rating != null && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
+                        title="Nota en backlog"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                        {watchEntry.rating.toFixed(1)}
+                      </span>
+                    )}
+                    {showDbIds && (
+                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{m.id}</span>
+                    )}
+                    {m.needsEnrichment && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] border border-amber-500/30 shrink-0">
+                        <AlertCircle className="w-3 h-3" />
+                        Completar
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => setEditingMovie(m)}
+                    className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
                 {m.originalTitle && m.originalTitle.trim() !== m.title.trim() && (
                   <div className="text-xs italic text-zinc-300/90 truncate">
@@ -475,12 +483,6 @@ export const DatabaseView: React.FC<Props> = ({
                   </div>
                 )}
               </div>
-              <button
-                onClick={() => setEditingMovie(m)}
-                className="self-start p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-              </button>
               </div>
             </div>
             );
@@ -520,27 +522,35 @@ export const DatabaseView: React.FC<Props> = ({
                   </button>
                 )}
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-sm text-zinc-100 truncate">{s.title}</h3>
-                  <WatchStatusIcon status={watchStatus} />
-                  {watchEntry?.rating != null && (
-                    <span
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
-                      title="Nota en backlog"
-                    >
-                      <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                      {watchEntry.rating.toFixed(1)}
-                    </span>
-                  )}
-                  {showDbIds && (
-                    <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{s.id}</span>
-                  )}
-                  {s.needsEnrichment && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] border border-amber-500/30 shrink-0">
-                      <AlertCircle className="w-3 h-3" />
-                      Completar
-                    </span>
-                  )}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <h3 className="font-semibold text-sm text-zinc-100 truncate">{s.title}</h3>
+                    <WatchStatusIcon status={watchStatus} />
+                    {watchEntry?.rating != null && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
+                        title="Nota en backlog"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                        {watchEntry.rating.toFixed(1)}
+                      </span>
+                    )}
+                    {showDbIds && (
+                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">#{s.id}</span>
+                    )}
+                    {s.needsEnrichment && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] border border-amber-500/30 shrink-0">
+                        <AlertCircle className="w-3 h-3" />
+                        Completar
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => setEditingSeries(s)}
+                    className="p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
                 {s.originalTitle && s.originalTitle.trim() !== s.title.trim() && (
                   <div className="text-xs italic text-zinc-300/90 truncate">
@@ -659,12 +669,6 @@ export const DatabaseView: React.FC<Props> = ({
                   );
                 })()}
               </div>
-              <button
-                onClick={() => setEditingSeries(s)}
-                className="self-start p-1.5 text-zinc-400 hover:text-amber-300 rounded-md hover:bg-zinc-800/60 shrink-0"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-              </button>
               </div>
             </div>
             );

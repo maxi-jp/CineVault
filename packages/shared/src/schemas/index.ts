@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { normalizeCountryName } from '../countries.js';
+import { normalizeGenres } from '../genres.js';
 
 export const FORMAT_OPTIONS = [
   'DVD',
@@ -77,8 +79,13 @@ export const MovieInputSchema = z.object({
   director: z.string().max(300).nullable().optional(),
   year: z.number().int().min(1880).max(2100).nullable().optional(),
   durationMin: z.number().int().min(1).max(5000).nullable().optional(),
-  country: z.string().max(120).nullable().optional(),
-  genres: z.array(z.string()).default([]),
+  country: z
+    .string()
+    .max(120)
+    .nullable()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : normalizeCountryName(v))),
+  genres: z.array(z.string()).default([]).transform(normalizeGenres),
   coverUrl: z.string().max(1000).nullable().optional(),
   filmaffinityUrl: z.string().max(1000).nullable().optional(),
   needsEnrichment: z.boolean().default(false),
@@ -94,8 +101,13 @@ export const SeriesInputSchema = z.object({
   startYear: z.number().int().min(1920).max(2100).nullable().optional(),
   totalSeasons: z.number().int().min(1).max(200).nullable().optional(),
   platform: z.string().max(200).nullable().optional(),
-  country: z.string().max(120).nullable().optional(),
-  genres: z.array(z.string()).default([]),
+  country: z
+    .string()
+    .max(120)
+    .nullable()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : normalizeCountryName(v))),
+  genres: z.array(z.string()).default([]).transform(normalizeGenres),
   coverUrl: z.string().max(1000).nullable().optional(),
   filmaffinityUrl: z.string().max(1000).nullable().optional(),
   needsEnrichment: z.boolean().default(false),

@@ -9,6 +9,7 @@ import {
 } from '../services/syncService';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { CoverImage } from './CoverImage';
+import { normalizeCountryName, normalizeGenres } from '@movies-db/shared';
 import { COUNTRY_OPTIONS } from '../utils/countryUtils';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
@@ -120,14 +121,12 @@ export const MovieEditModal: React.FC<MovieModalProps> = ({
       director: movie.director || null,
       year: movie.year ? Number(movie.year) : null,
       durationMin: movie.durationMin ? Number(movie.durationMin) : null,
-      country: movie.country || null,
-      genres:
+      country: normalizeCountryName(movie.country),
+      genres: normalizeGenres(
         typeof movie.genres === 'string'
-          ? (movie.genres as string)
-              .split(',')
-              .map((g) => g.trim())
-              .filter(Boolean)
+          ? (movie.genres as string).split(',')
           : (movie.genres ?? []),
+      ),
       coverUrl: movie.coverUrl?.trim() || null,
       needsEnrichment: false,
       notes: movie.notes || null,
@@ -433,14 +432,12 @@ export const SeriesEditModal: React.FC<SeriesModalProps> = ({
       startYear: serie.startYear ? Number(serie.startYear) : null,
       totalSeasons: serie.totalSeasons ? Number(serie.totalSeasons) : null,
       platform: serie.platform || null,
-      country: serie.country || null,
-      genres:
+      country: normalizeCountryName(serie.country),
+      genres: normalizeGenres(
         typeof serie.genres === 'string'
-          ? (serie.genres as string)
-              .split(',')
-              .map((g) => g.trim())
-              .filter(Boolean)
+          ? (serie.genres as string).split(',')
           : (serie.genres ?? []),
+      ),
       coverUrl: serie.coverUrl?.trim() || null,
       needsEnrichment: false,
       notes: serie.notes || null,

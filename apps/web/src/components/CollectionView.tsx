@@ -35,6 +35,7 @@ import { CoverImage } from './CoverImage';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { MovieEntryEditModal } from './MovieEntryEditModal';
+import { WatchStatusIcon } from './WatchStatusIcon';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
@@ -505,7 +506,7 @@ export const CollectionView: React.FC<Props> = ({
             const coverRawUrl = entry.imageUrl ?? movie?.coverUrl ?? null;
             const thumb = getCoverSrc(coverKind, coverRecordId, coverRawUrl);
             const watchEntry = movie ? movieWatchMap.get(movie.id) : undefined;
-            const isWatched = watchEntry?.status === 'watched';
+            const watchStatus = watchEntry?.status;
             return (
             <div
               key={entry.id}
@@ -534,14 +535,7 @@ export const CollectionView: React.FC<Props> = ({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <h3 className="font-semibold text-zinc-100 truncate">{movie?.title}</h3>
-                    {isWatched && (
-                      <span
-                        className="inline-flex items-center text-emerald-400 shrink-0"
-                        title="Vista"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      </span>
-                    )}
+                    <WatchStatusIcon status={watchStatus} />
                     {watchEntry?.rating != null && (
                       <span
                         className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
@@ -635,7 +629,7 @@ export const CollectionView: React.FC<Props> = ({
             const coverRawUrl = entry.imageUrl ?? serie?.coverUrl ?? null;
             const thumb = getCoverSrc(coverKind, coverRecordId, coverRawUrl);
             const watchEntry = serie ? seriesWatchMap.get(serie.id) : undefined;
-            const isWatched = watchEntry?.status === 'watched';
+            const watchStatus = watchEntry?.status;
             return (
             <div
               key={entry.id}
@@ -669,14 +663,7 @@ export const CollectionView: React.FC<Props> = ({
                     <span className="text-amber-400 font-medium text-sm shrink-0">
                       · T{entry.seasonLabel}
                     </span>
-                    {isWatched && (
-                      <span
-                        className="inline-flex items-center text-emerald-400 shrink-0"
-                        title="Vista"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      </span>
-                    )}
+                    <WatchStatusIcon status={watchStatus} />
                     {watchEntry?.rating != null && (
                       <span
                         className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"

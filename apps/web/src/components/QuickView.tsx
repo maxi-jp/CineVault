@@ -38,6 +38,7 @@ import { MovieEntryEditModal } from './MovieEntryEditModal';
 import { SeriesEntryEditModal } from './SeriesEntryEditModal';
 import { BacklogEntryEditModal } from './BacklogEntryEditModal';
 import { WantedItemEditModal } from './WantedItemEditModal';
+import { WatchStatusIcon } from './WatchStatusIcon';
 import { FormatIcon, formatBadgeClass } from '../utils/formatBadges';
 import { getSeasonDisplayYear } from '../utils/seriesYear';
 import { getSortTitle } from '../utils/sortTitle';
@@ -617,7 +618,7 @@ export const QuickView: React.FC<Props> = ({
                 .filter(Boolean)
                 .join(' · ');
 
-          const isWatched = item.watch?.status === 'watched';
+          const watchStatus = item.watch?.status;
 
           const coverKind = isMovie ? 'movie' : 'series';
           const coverRecordId = isMovie ? item.movie.id : item.serie.id;
@@ -659,14 +660,7 @@ export const QuickView: React.FC<Props> = ({
                           <Tv className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                         )}
                         <h3 className="font-semibold text-zinc-100 truncate">{title}</h3>
-                        {isWatched && (
-                          <span
-                            className="inline-flex items-center text-emerald-400 shrink-0"
-                            title="Vista"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          </span>
-                        )}
+                        <WatchStatusIcon status={watchStatus} />
                         {item.watch?.rating != null && (
                           <span
                             className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"

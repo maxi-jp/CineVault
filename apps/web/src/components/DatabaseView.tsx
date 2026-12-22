@@ -30,6 +30,7 @@ import { CardCoverBackground } from './CardCoverBackground';
 import { CoverImage } from './CoverImage';
 import { MovieEditModal, SeriesEditModal } from './CatalogEditModals';
 import { EpisodeEditModal } from './EpisodeEditModal';
+import { WatchStatusIcon } from './WatchStatusIcon';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useModalHistory } from '../hooks/useModalHistory';
@@ -375,7 +376,7 @@ export const DatabaseView: React.FC<Props> = ({
           {filteredMovies.slice(0, 150).map((m) => {
             const thumb = getCoverSrc('movie', m.id, m.coverUrl);
             const watchEntry = movieWatchMap.get(m.id);
-            const isWatched = watchEntry?.status === 'watched';
+            const watchStatus = watchEntry?.status;
             const ownedCopies = movieEntriesByMovieId.get(m.id) ?? [];
             return (
             <div
@@ -403,11 +404,7 @@ export const DatabaseView: React.FC<Props> = ({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{m.title}</h3>
-                  {isWatched && (
-                    <span className="inline-flex items-center text-emerald-400 shrink-0" title="Vista">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    </span>
-                  )}
+                  <WatchStatusIcon status={watchStatus} />
                   {watchEntry?.rating != null && (
                     <span
                       className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"
@@ -485,7 +482,7 @@ export const DatabaseView: React.FC<Props> = ({
           {filteredSeries.slice(0, 150).map((s) => {
             const thumb = getCoverSrc('series', s.id, s.coverUrl);
             const watchEntry = seriesWatchMap.get(s.id);
-            const isWatched = watchEntry?.status === 'watched';
+            const watchStatus = watchEntry?.status;
             const ownedSeasons = seriesEntriesBySeriesId.get(s.id) ?? [];
             return (
             <div
@@ -513,11 +510,7 @@ export const DatabaseView: React.FC<Props> = ({
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-sm text-zinc-100 truncate">{s.title}</h3>
-                  {isWatched && (
-                    <span className="inline-flex items-center text-emerald-400 shrink-0" title="Vista">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    </span>
-                  )}
+                  <WatchStatusIcon status={watchStatus} />
                   {watchEntry?.rating != null && (
                     <span
                       className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0"

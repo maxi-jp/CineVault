@@ -1002,7 +1002,7 @@ export const QuickView: React.FC<Props> = ({
                     )}
                   </div>
 
-                  {item.watch && (
+                  {item.watch ? (
                     <button
                       type="button"
                       onClick={() => setEditingWatchlistEntry(item.watch!)}
@@ -1010,6 +1010,25 @@ export const QuickView: React.FC<Props> = ({
                       title="Editar entrada en el backlog"
                     >
                       <Bookmark className="w-3.5 h-3.5" />
+                      Backlog
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingWatchlistEntry({
+                          mediaType: item.kind,
+                          movieId: item.kind === 'movie' ? item.movie.id : null,
+                          seriesId: item.kind === 'series' ? item.serie.id : null,
+                          status: 'to_watch',
+                          addedAt: new Date().toISOString().slice(0, 10),
+                          priority: 0,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800/80 text-zinc-300 border border-[#2a3142] hover:border-sky-500/40 hover:text-sky-300 font-medium transition"
+                      title="Añadir esta producción al backlog"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
                       Backlog
                     </button>
                   )}
